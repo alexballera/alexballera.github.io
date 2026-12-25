@@ -1,6 +1,12 @@
 import { defaultLang, ui } from '../src/i18n/ui';
 import { describe, expect, it } from 'vitest';
-import { getLangFromUrl, useTranslations } from '../src/i18n/utils';
+import {
+  getLangFromUrl,
+  getRouteFromUrl,
+  isUrlInLang,
+  useTranslatedPath,
+  useTranslations,
+} from '../src/i18n/utils';
 
 function makeURL(path: string) {
   return new URL(`https://example.com${path}`);
@@ -22,6 +28,100 @@ describe('i18n utils', () => {
     // Ensure we pick a key that exists in base; artificially remove from clone for test
     const key = 'common.readMore' as const;
     expect(tEs(key)).toBe(ui.es[key]);
+  });
+
+  it('getLangFromUrl trata las URLs sin prefijo como español', () => {
+    expect(getLangFromUrl(makeURL('/'))).toBe('es');
+    expect(getLangFromUrl(makeURL('/about-me'))).toBe('es');
+    expect(getLangFromUrl(makeURL('/en/about-me'))).toBe('en');
+  });
+
+  it('getRouteFromUrl devuelve la ruta sin prefijo de idioma', () => {
+    expect(getRouteFromUrl(makeURL('/'))).toBe('/');
+    expect(getRouteFromUrl(makeURL('/about-me'))).toBe('/about-me');
+    expect(getRouteFromUrl(makeURL('/en/about-me'))).toBe('/about-me');
+  });
+
+  describe('Navegación en español', () => {
+    it('useTranslatedPath("es") no agrega prefijo', () => {
+      const translate = useTranslatedPath('es');
+      expect(translate('/')).toBe('/');
+      expect(translate('/about-me')).toBe('/about-me');
+      expect(translate('/blog/posts/')).toBe('/blog/posts/');
+    });
+
+    it('ningún enlace generado en español empieza por /es', () => {
+      const translate = useTranslatedPath('es');
+      for (const path of ['/', '/about-me', '/blog/posts/', '/portfolio/proyecto']) {
+        expect(translate(path).startsWith('/es')).toBe(false);
+      }
+    });
+  });
+
+  describe('Navegación en inglés', () => {
+    it('useTranslatedPath("en") agrega el prefijo /en', () => {
+      const translate = useTranslatedPath('en');
+      expect(translate('/about-me')).toBe('/en/about-me');
+      expect(translate('/blog/posts/')).toBe('/en/blog/posts/');
+    });
+  });
+
+  describe('Selector de idioma', () => {
+    it('desde /about-me español enlaza a /about-me e inglés a /en/about-me', () => {
+      const route = getRouteFromUrl(makeURL('/about-me'));
+      const translate = useTranslatedPath(getLangFromUrl(makeURL('/about-me')));
+      expect(translate(route, 'es')).toBe('/about-me');
+      expect(translate(route, 'en')).toBe('/en/about-me');
+    });
+
+    it('desde /en/about-me el español enlaza a /about-me', () => {
+      const url = makeURL('/en/about-me');
+      const route = getRouteFromUrl(url);
+      const translate = useTranslatedPath(getLangFromUrl(url));
+      expect(translate(route, 'es')).toBe('/about-me');
+      expect(translate(route, 'en')).toBe('/en/about-me');
+    });
+  });
+
+  describe('isUrlInLang', () => {
+    it('las URLs sin prefijo cuentan como español', () => {
+      expect(isUrlInLang('/', 'es')).toBe(true);
+      expect(isUrlInLang('/about-me', 'es')).toBe(true);
+      expect(isUrlInLang('/blog/posts/mi-post', 'es')).toBe(true);
+    });
+
+    it('las URLs sin prefijo no cuentan como inglés', () => {
+      expect(isUrlInLang('/about-me', 'en')).toBe(false);
+      expect(isUrlInLang('/', 'en')).toBe(false);
+    });
+
+    it('las URLs con /en cuentan como inglés y no como español', () => {
+      expect(isUrlInLang('/en/about-me', 'en')).toBe(true);
+      expect(isUrlInLang('/en/blog/posts/mi-post', 'en')).toBe(true);
+      expect(isUrlInLang('/en/about-me', 'es')).toBe(false);
+    });
+
+    it('un segmento que solo empieza por "en" no cuenta como inglés', () => {
+      expect(isUrlInLang('/entrevistas', 'en')).toBe(false);
+      expect(isUrlInLang('/entrevistas', 'es')).toBe(true);
+    });
+  });
+
+  describe('isUrlInLang con nombres de propiedades de Object.prototype', () => {
+    it('los segmentos heredados no se confunden con idiomas', () => {
+      for (const segmento of ['constructor', 'toString', '__proto__']) {
+        expect(isUrlInLang(`/${segmento}`, 'es')).toBe(true);
+        expect(isUrlInLang(`/${segmento}`, 'en')).toBe(false);
+      }
+    });
+  });
+
+  describe('Ruta antigua', () => {
+    it('una URL /es/... no cuenta como español', () => {
+      expect(isUrlInLang('/es/about-me', 'es')).toBe(false);
+      expect(isUrlInLang('/es/', 'es')).toBe(false);
+      expect(isUrlInLang('/es/blog/posts/mi-post', 'es')).toBe(false);
+    });
   });
 
   it('all string keys exist in both locales (basic parity)', () => {

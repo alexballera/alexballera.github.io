@@ -28,16 +28,26 @@ export function useTranslations(lang: keyof typeof ui) {
 
 export function useTranslatedPath(lang: keyof typeof ui) {
   return function translatePath(path: string, l: string = lang) {
-    // Since prefixDefaultLocale is true, all languages need prefix
+    // El idioma por defecto vive en la raíz (prefixDefaultLocale: false); los demás llevan prefijo
+    if (l === defaultLang) return path;
     return `/${l}${path}`;
-  }
+  };
+}
+
+// Coincidencia por segmento completo: las URLs sin prefijo son del idioma por defecto
+// y un prefijo del idioma por defecto (/es/...) ya no es válido
+export function isUrlInLang(url: string, lang: keyof typeof ui): boolean {
+  const [, first] = url.split('/');
+  if (first === defaultLang) return false;
+  if (Object.prototype.hasOwnProperty.call(ui, first)) return first === lang;
+  return lang === defaultLang;
 }
 
 export function getRouteFromUrl(url: URL): string {
   const pathname = url.pathname;
   const parts = pathname.split('/');
   const lang = parts[1];
-  
+
   if (lang in ui) {
     return '/' + parts.slice(2).join('/');
   }
