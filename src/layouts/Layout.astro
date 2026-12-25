@@ -121,8 +121,7 @@ const twitterimage = `${siteUrl}${ogimage.url}`;
       import "../scripts/menu.js";
       // Enfocar main al activar skip link via hash (caso navegadores que no auto scroll)
       if (window.location.hash === '#main') {
-        const m = document.getElementById('main');
-        m && m.focus();
+        document.getElementById('main')?.focus();
       }
       window.addEventListener('hashchange', () => {
         if (window.location.hash === '#main') {

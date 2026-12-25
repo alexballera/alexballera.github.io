@@ -1,4 +1,5 @@
 import * as astro from 'eslint-plugin-astro';
+import globals from 'globals';
 
 import js from '@eslint/js';
 import tsParser from '@typescript-eslint/parser';
@@ -20,17 +21,30 @@ export default [
     }
   },
   {
-    files: ['**/*.astro','**/*.ts','**/*.js'],
+    files: ['src/**/*.{astro,js,ts,tsx}', 'public/**/*.js'],
     languageOptions: {
-      globals: {
-        URL: 'readonly',
-        Response: 'readonly',
-        document: 'readonly',
-        window: 'readonly'
-      }
+      globals: globals.browser
+    }
+  },
+  {
+    // Tipo global de Astro (astro/client) para metadatos de imágenes importadas
+    files: ['**/*.astro'],
+    languageOptions: {
+      globals: { ImageMetadata: 'readonly' }
+    }
+  },
+  {
+    files: ['scripts/**/*.{js,mjs,cjs}', '*.config.{js,mjs,ts}', 'tests/**'],
+    languageOptions: {
+      globals: globals.node
     }
   },
   {
     ignores: ['dist', 'node_modules', '.astro', '.astro/**']
+  },
+  {
+    // Temporal: archivos administrados por el plugin sdd-tdd-loop 0.4.0 (no editables).
+    // Quitar este bloque al actualizar el plugin a la versión que corrige sus errores de lint.
+    ignores: ['scripts/agent-loop/**', 'scripts/commit-guard/**', 'scripts/list-workspaces.mjs']
   }
 ];

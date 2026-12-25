@@ -7,8 +7,6 @@
  *  - Falta una clave en algún idioma.
  *  - Hay claves extra (opcional: sólo warn por ahora).
  */
-/* eslint-env node */
-/* global Buffer, console, process */
 let uiModule;
 try {
   uiModule = await import('../src/i18n/ui.ts');
