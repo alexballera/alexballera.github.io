@@ -14,6 +14,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:related": "vitest related --run",
     "check:i18n": "node scripts/check-i18n.js",
     "check:stray": "node scripts/check-stray-i.js",
     "validate": "npm run lint && npm run test && npm run check:i18n && npm run build && npm run check:stray"
@@ -37,8 +38,11 @@
     "eslint": "^9.33.0",
     "eslint-plugin-astro": "^1.3.1",
     "globals": "^15.15.0",
+    "prettier": "3.10.3",
+    "prettier-plugin-astro": "1.1.2",
     "sharp": "^0.35.6",
     "tailwindcss-animated": "^2.0.0",
+    "typescript": "^5.9.2",
     "vitest": "^5.1.2"
   }
 }

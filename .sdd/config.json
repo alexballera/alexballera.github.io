@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "agent": "sdd-loop",
+  "schema": "sdd-lite",
+  "loopEnvVar": "SDD_AGENT_LOOP",
+  "environmentBranches": ["master"],
+  "baseRef": "origin/master",
+  "deltaReviewModel": "claude-sonnet-5.5",
+  "checks": {
+    "test": "npm test --",
+    "testRelated": "npm run test:related -- {files}",
+    "types": "npx tsc --noEmit",
+    "typesFull": "npx tsc --noEmit --incremental false",
+    "build": "npm run build",
+    "workspaces": "node scripts/list-workspaces.mjs",
+    "lint": "npm run lint --workspace {workspace} -- {files}",
+    "format": "npx prettier --list-different --ignore-unknown --ignore-path .prettierignore {files}",
+    "formatFix": "npx prettier --write --ignore-unknown --ignore-path .prettierignore {files}"
+  },
+  "allowedShell": ["npm test", "npm run test:related", "npm run lint", "npx tsc", "npx prettier"]
+}

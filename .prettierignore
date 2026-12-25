@@ -1,0 +1,20 @@
+dist
+.astro
+node_modules
+package-lock.json
+docs/sdd-loop
+
+# prettier-plugin-astro no parsea la expresión {JSON.stringify(...)} dentro de <script type="application/ld+json">
+# (se podría migrar a set:html para quitarlo de aquí)
+src/layouts/Layout.astro
+
+# Archivos administrados por el plugin sdd-tdd-loop (.sdd/setup-manifest.json): no se reformatean
+.agents
+.githooks
+.github/agents
+.github/hooks
+.github/skills
+openspec/schemas
+scripts/agent-loop
+scripts/commit-guard
+scripts/list-workspaces.mjs
