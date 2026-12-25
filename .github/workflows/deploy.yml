@@ -15,7 +15,28 @@ permissions:
   id-token: write
 
 jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout your repository using git
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          # Debe coincidir con .nvmrc, engines de package.json y el Dockerfile
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Test
+        run: npm test
+      - name: Check i18n
+        run: npm run check:i18n
+
   build:
+    needs: validate
     runs-on: ubuntu-latest
     steps:
       - name: Checkout your repository using git
