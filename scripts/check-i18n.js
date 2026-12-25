@@ -7,22 +7,21 @@
  *  - Falta una clave en algún idioma.
  *  - Hay claves extra (opcional: sólo warn por ahora).
  */
+import { build } from 'esbuild';
+import { fileURLToPath } from 'node:url';
+
+// ui.ts importa segmentos sin extensión, así que Node no puede cargarlo directamente
+// (ni siquiera con type stripping): se empaqueta con esbuild y se importa en memoria.
 let uiModule;
 try {
-  uiModule = await import('../src/i18n/ui.ts');
-} catch (err) {
-  try {
-    const { build } = await import('esbuild');
-    const path = new URL('../src/i18n/ui.ts', import.meta.url).pathname;
-    const result = await build({ entryPoints: [path], bundle: true, write: false, platform: 'node', format: 'esm' });
-    const code = result.outputFiles[0].text;
-  // Buffer usado para crear módulo inline
+  const entry = fileURLToPath(new URL('../src/i18n/ui.ts', import.meta.url));
+  const result = await build({ entryPoints: [entry], bundle: true, write: false, platform: 'node', format: 'esm', logLevel: 'silent' });
+  const code = result.outputFiles[0].text;
   uiModule = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
-  } catch (err2) {
-    console.error('[i18n:check] No se pudo cargar ui.ts (intentos fallidos). Añade esbuild como devDependency si quieres compilación on-the-fly.');
-    console.error('Error original:', (err2 && err2.message) || (err && err.message));
-    process.exit(1);
-  }
+} catch (err) {
+  console.error('[i18n:check] No se pudo cargar src/i18n/ui.ts.');
+  console.error('Error original:', err && err.message);
+  process.exit(1);
 }
 const { ui, defaultLang } = uiModule;
 
