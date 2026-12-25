@@ -7,7 +7,7 @@ import Icon from "../ui/Icon.astro";
 import Hobbies from "../portfolio/Hobbies.astro";
 import { AstroError } from "astro/errors";
 import { getCollection} from "astro:content";
-import { getLangFromUrl, useTranslations } from '../../i18n/utils';
+import { getLangFromUrl, useTranslatedPath, useTranslations } from '../../i18n/utils';
 import portfolioImage from '../../assets/images/portfolio.webp';
 import profileImage from '../../assets/images/alexprofile.webp';
 
@@ -19,6 +19,7 @@ if (!staticData) {
 
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
+const profileLink = useTranslatedPath(lang)(staticData.data.profileLink);
 ---
 
 <section
@@ -47,7 +48,7 @@ const t = useTranslations(lang);
               aria-label={staticData.data.profileAlt}
             >
               <a
-                href={staticData.data.profileLink}
+                href={profileLink}
                 class="flex h-full w-full"
                 aria-label="View about me page"></a>
             </div>
@@ -88,7 +89,7 @@ const t = useTranslations(lang);
             iconName={staticData.data.emailIconName}
           />
           <Button
-            link={staticData.data.profileLink}
+            link={profileLink}
             text={t('hero.about')}
             iconName="person"
             variant="dark"
