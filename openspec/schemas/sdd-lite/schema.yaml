@@ -1,0 +1,102 @@
+name: sdd-lite
+version: 1
+description: Esquema reducido para el carril documentado - proposal → tasks
+artifacts:
+  - id: proposal
+    generates: proposal.md
+    description: Objetivo, alcance, specs con las palabras de la persona y decisiones si hay escalador
+    template: proposal.md
+    instruction: |
+      Redacta el único documento de planificación del cambio. Una persona o un agente
+      debe poder retomar el trabajo leyendo solo este archivo y `tasks.md`.
+
+      Secciones:
+      - **Objetivo**: el problema y el valor, en pocas frases.
+      - **Alcance**: qué incluye, qué excluye y qué comportamiento se preserva.
+      - **Carril**: `documentado`, su motivo y los escaladores que aplican (ver las reglas
+        de carriles de las instrucciones del proyecto). Rama y clave de seguimiento
+        confirmadas, si el proyecto usa una.
+      - **Specs**: requisitos observables, cada uno con escenarios verificables
+        (`WHEN` / `THEN`). Copia textualmente las palabras de la persona cuando las haya
+        dado; no las parafrasees ni las completes con lo que no dijo. Un requisito no
+        nombra archivos, clases ni pasos de implementación.
+      - **Decisiones**: solo si aplica un escalador. Cada decisión con alternativas y
+        motivo. Si no hay escalador, escribe `No aplica: sin escaladores.` y no inventes
+        decisiones.
+      - **Supuestos y preguntas abiertas**: lo desconocido se registra aquí, no como hecho.
+
+      Confidencialidad: el documento se comparte (merge requests, auditoría). No escribas
+      credenciales ni valores reales de configuración (refiérelos como `${VAR}`), datos
+      personales (nombres, correos, documentos de clientes) ni URLs internas con
+      credenciales; usa ejemplos evidentemente ficticios.
+
+      Antes de redactar, revisa `openspec list --specs` y los cambios en curso para no
+      duplicar trabajo. Mantén el documento corto: lo que no ayude a retomar el trabajo
+      sobra.
+    requires: []
+
+  - id: tasks
+    generates: tasks.md
+    description: Tareas verificables y registro de evidencia
+    template: tasks.md
+    instruction: |
+      Crea las tareas que implementan la proposal. Lee primero la proposal completa; no
+      la parafrasees dentro de las tareas, refiérela.
+
+      **El formato es obligatorio**: el loop y `tdd.mjs` leen `tasks.md`. Cada tarea
+      es una casilla `- [ ] X.Y descripción`, agrupada bajo encabezados `## N.`. Solo
+      `- [x]` cuenta como hecha; cualquier otra marca o una línea sin casilla no se rastrea.
+
+      Reglas:
+      - Cada tarea se puede completar en una sola vuelta y dice cómo se verifica (prueba,
+        comando o comportamiento observable). Solo una tarea de integración separada
+        verifica comportamiento que abarca varias tareas.
+      - Cada tarea de código nombra, para que la vuelta no tenga que adivinar: los archivos
+        que crea o modifica, el archivo de prueba, los escenarios que cubre (por su nombre
+        en la proposal), el comando de verificación exacto (el de las pruebas de
+        `.sdd/config.json` con la ruta del archivo de prueba) y, si el código aún no existe,
+        los nombres que exporta (función, componente, hook). Cada adivinanza del autor de
+        pruebas es una vuelta de corrección.
+      - Una tarea toca como máximo unos tres archivos de código (sin contar pruebas): si
+        necesita más, divídela. Las vueltas largas se cortan por tiempo y dejan trabajo
+        parcial.
+      - Cada grupo incluye sus pruebas y su documentación; no los acumules al final.
+      - Ordena las tareas por dependencia.
+      - Marca `(exento TDD: <motivo>)` solo cuando no hay comportamiento que verificar
+        (la regla de prueba primero de las instrucciones del proyecto).
+      - Cierra con una tarea de integración con el chequeo completo
+        (`node scripts/agent-loop/check.mjs full`, que lo ejecuta el controlador al
+        terminar la vuelta, una sola vez), marcada `(exento TDD: integración
+        sin código nuevo)` y con la revisión de cierre. Como no cambia código, no
+        genera confirmación. No pongas la QA de interfaz entre las tareas: exige que
+        una persona inicie sesión, queda fuera del loop y detendría la corrida;
+        descríbela en `## Registro` como etapa posterior, con sus escenarios y la
+        evidencia en `loop/qa.md`.
+      - Marca con `(revisión independiente: <escalador>)` las tareas que tocan un
+        escalador (ver los escaladores de las instrucciones del proyecto) y la última
+        tarea con
+        `(revisión independiente: cierre)`: el loop rechaza el cambio si falta la de
+        cierre y exige el veredicto del revisor solo en las tareas marcadas.
+      - El registro de aprobaciones, exenciones, evidencia del rojo, chequeo completo y
+        QA va en la sección `## Registro`, que no es una tarea rastreada.
+      - Las observaciones de la revisión que la persona ya resolvió (aceptadas,
+        rechazadas o corregidas) van, una por línea, en `## Decisiones de revisión`.
+        El orquestador las entrega al revisor para que no las repita; las agrega la
+        persona, nunca una vuelta del loop.
+      - Una tarea que solo refuerza o migra pruebas de comportamiento ya implementado
+        no tiene estado rojo. Márcala `(exento TDD: refuerzo de pruebas de
+        comportamiento ya implementado; renuncia del mantenedor)` solo si las
+        instrucciones del proyecto admiten esa omisión con la renuncia de un
+        mantenedor, y registra la renuncia en `## Registro`. La evidencia sustituta es
+        la mutación: cada aserción nueva debe fallar al romper la implementación
+        (por ejemplo, otro tamaño o destino) y el código se restaura; anota las
+        mutaciones en el `## Registro`.
+    requires:
+      - proposal
+
+apply:
+  requires: [tasks]
+  tracks: tasks.md
+  instruction: |
+    Lee la proposal y `tasks.md`, trabaja las tareas pendientes en orden y marca cada una
+    al cerrarla. Pausa si hay un bloqueo o una decisión pendiente de la persona.

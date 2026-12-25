@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Arnés y Loop Engineering</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #0b0716;
+      }
+      svg {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <svg
+      id="s"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1920"
+      height="1080"
+      viewBox="0 0 1920 1080"
+      font-family="'Segoe UI', Inter, Arial, sans-serif"
+    ></svg>
+    <script>
+      const NS = 'http://www.w3.org/2000/svg';
+      const root = document.getElementById('s');
+      // El diagrama del loop va escalado en un grupo para dejar arriba la franja de carriles.
+      const svg = document.createElementNS(NS, 'g');
+      svg.setAttribute('transform', 'translate(115 130.6) scale(0.88)');
+      root.appendChild(svg);
+      const C = {
+        bg: '#0B0716',
+        card: '#1A1230',
+        v: '#8B5CF6',
+        vl: '#C4B5FD',
+        o: '#F97316',
+        ol: '#FDBA74',
+        t: '#F5F3FF',
+        m: '#B7ADCC',
+        d: '#D6CFEA',
+        g: '#8E84AD',
+      };
+
+      function el(n, a = {}, p = svg, txt) {
+        const e = document.createElementNS(NS, n);
+        for (const k in a) e.setAttribute(k, a[k]);
+        if (txt !== undefined) e.textContent = txt;
+        p.appendChild(e);
+        return e;
+      }
+      function tw(s, size, weight = 400, style = 'normal', ls = 0) {
+        const t = el(
+          'text',
+          {
+            'font-size': size,
+            'font-weight': weight,
+            'font-style': style,
+            'letter-spacing': ls,
+            visibility: 'hidden',
+          },
+          svg,
+          s,
+        );
+        const w = t.getComputedTextLength();
+        t.remove();
+        return w;
+      }
+      function wrap(s, size, maxW) {
+        const lines = [];
+        let cur = '';
+        for (const w of s.split(' ')) {
+          const test = cur ? cur + ' ' + w : w;
+          if (tw(test, size) > maxW && cur) {
+            lines.push(cur);
+            cur = w;
+          } else cur = test;
+        }
+        if (cur) lines.push(cur);
+        return lines;
+      }
+
+      // Fondo
+      const defs = el('defs');
+      const g1 = el(
+        'radialGradient',
+        { id: 'gv', cx: '12%', cy: '10%', r: '55%' },
+        defs,
+      );
+      el(
+        'stop',
+        { offset: '0', 'stop-color': '#7C3AED', 'stop-opacity': '.16' },
+        g1,
+      );
+      el(
+        'stop',
+        { offset: '1', 'stop-color': '#7C3AED', 'stop-opacity': '0' },
+        g1,
+      );
+      const g2 = el(
+        'radialGradient',
+        { id: 'go', cx: '92%', cy: '95%', r: '50%' },
+        defs,
+      );
+      el(
+        'stop',
+        { offset: '0', 'stop-color': '#F97316', 'stop-opacity': '.09' },
+        g2,
+      );
+      el(
+        'stop',
+        { offset: '1', 'stop-color': '#F97316', 'stop-opacity': '0' },
+        g2,
+      );
+      function marker(id, color) {
+        const m = el(
+          'marker',
+          {
+            id,
+            viewBox: '0 0 10 10',
+            refX: 9,
+            refY: 5,
+            markerWidth: 7,
+            markerHeight: 7,
+            orient: 'auto-start-reverse',
+          },
+          defs,
+        );
+        el('path', { d: 'M1,1 L9,5 L1,9 z', fill: color }, m);
+      }
+      const GR = '#86EFAC',
+        GRL = '#BBF7D0';
+      marker('mv', C.vl);
+      marker('mo', C.o);
+      marker('mg', C.g);
+      marker('mgr', GR);
+      el('rect', { width: 1920, height: 1080, fill: C.bg }, root);
+      root.insertBefore(root.lastChild, svg);
+      el('rect', { width: 1920, height: 1080, fill: 'url(#gv)' }, root);
+      root.insertBefore(root.lastChild, svg);
+      el('rect', { width: 1920, height: 1080, fill: 'url(#go)' }, root);
+      root.insertBefore(root.lastChild, svg);
+
+      // Título
+      el(
+        'rect',
+        { x: 64, y: 42, width: 4, height: 66, rx: 2, fill: C.v },
+        root,
+      );
+      el(
+        'text',
+        { x: 86, y: 78, 'font-size': 40, 'font-weight': 700, fill: C.t },
+        root,
+        'Arnés y Loop Engineering',
+      );
+      el(
+        'text',
+        { x: 86, y: 106, 'font-size': 18, fill: C.m },
+        root,
+        'Dos carriles: directo en línea o documentado con loop. En el loop, una tarea por vuelta: prueba primero, verificación por programa, revisión por motivo y una confirmación',
+      );
+
+      // Contenedor del loop
+      const LOOP = { x: 370, y: 295, w: 1240, h: 635 };
+      el('rect', {
+        x: LOOP.x,
+        y: LOOP.y,
+        width: LOOP.w,
+        height: LOOP.h,
+        rx: 18,
+        fill: C.v,
+        'fill-opacity': 0.035,
+        stroke: C.vl,
+        'stroke-width': 1.2,
+        'stroke-dasharray': '7 6',
+        'stroke-opacity': 0.75,
+      });
+      {
+        const s = 'LOOP · CARRIL DOCUMENTADO · UNA VUELTA = UNA TAREA';
+        const w = tw(s, 12.5, 600, 'normal', 1.6) + 30;
+        el('rect', {
+          x: LOOP.x + 75,
+          y: LOOP.y - 15,
+          width: w,
+          height: 30,
+          rx: 15,
+          fill: C.bg,
+          stroke: C.vl,
+          'stroke-width': 1,
+          'stroke-opacity': 0.8,
+        });
+        el(
+          'text',
+          {
+            x: LOOP.x + 90,
+            y: LOOP.y + 5,
+            'font-size': 12.5,
+            'font-weight': 600,
+            'letter-spacing': 1.6,
+            fill: C.vl,
+          },
+          svg,
+          s,
+        );
+      }
+
+      function arrow(d, o = {}) {
+        const col = o.c || C.vl;
+        const mk =
+          col === C.o ? 'mo' : col === C.g ? 'mg' : col === GR ? 'mgr' : 'mv';
+        const a = {
+          d,
+          fill: 'none',
+          stroke: col,
+          'stroke-width': o.w || 1.5,
+          'stroke-linejoin': 'round',
+          'stroke-linecap': 'round',
+        };
+        if (o.dash) a['stroke-dasharray'] = o.dash;
+        if (o.end !== false) a['marker-end'] = `url(#${mk})`;
+        if (o.start) a['marker-start'] = `url(#${mk})`;
+        el('path', a);
+      }
+      const labels = [];
+      function label(x, y, s, color, anchor = 'middle', size = 13) {
+        labels.push({ x, y, s, color, anchor, size });
+      }
+      function drawLabels() {
+        for (const l of labels) {
+          const w = tw(l.s, l.size, 500, 'italic');
+          const x0 =
+            l.anchor === 'middle'
+              ? l.x - w / 2
+              : l.anchor === 'end'
+              ? l.x - w
+              : l.x;
+          el('rect', {
+            x: x0 - 5,
+            y: l.y - l.size - 1,
+            width: w + 10,
+            height: l.size + 8,
+            rx: 3,
+            fill: C.bg,
+            'fill-opacity': 0.94,
+          });
+          el(
+            'text',
+            {
+              x: l.x,
+              y: l.y,
+              'text-anchor': l.anchor,
+              'font-size': l.size,
+              'font-style': 'italic',
+              'font-weight': 500,
+              fill: l.color,
+            },
+            svg,
+            l.s,
+          );
+        }
+      }
+
+      function pill(x, y, text, stroke, txt, size = 12.5) {
+        const w = tw(text, size, 600) + 22;
+        el('rect', {
+          x,
+          y,
+          width: w,
+          height: 24,
+          rx: 12,
+          fill: stroke,
+          'fill-opacity': 0.14,
+          stroke,
+          'stroke-width': 1,
+          'stroke-opacity': 0.85,
+        });
+        el(
+          'text',
+          {
+            x: x + 11,
+            y: y + 16.5,
+            'font-size': size,
+            'font-weight': 600,
+            fill: txt,
+          },
+          svg,
+          text,
+        );
+        return w;
+      }
+
+      function node(x, y, w, h, o) {
+        const kinds = {
+          ai: [C.v, C.vl, '139,92,246'],
+          script: [C.o, C.ol, '249,115,22'],
+          human: [C.g, C.d, '142,132,173'],
+          start: [GR, GRL, '134,239,172'],
+        };
+        const [stroke, light, rgb] = kinds[o.kind];
+        const g = el('g', {
+          style: `filter:drop-shadow(0 0 5px rgba(${rgb},.4))`,
+        });
+        el(
+          'rect',
+          {
+            x,
+            y,
+            width: w,
+            height: h,
+            rx: 12,
+            fill: o.kind === 'start' ? '#1D2D2B' : C.card,
+            stroke,
+            'stroke-width': 1.5,
+          },
+          g,
+        );
+        el(
+          'text',
+          {
+            x: x + 16,
+            y: y + 33,
+            'font-size': 20,
+            'font-weight': 700,
+            fill: C.t,
+          },
+          svg,
+          o.title,
+        );
+        let py = y + 46;
+        if (o.sub) {
+          el(
+            'text',
+            { x: x + 16, y: y + 54, 'font-size': 14, fill: C.m },
+            svg,
+            o.sub,
+          );
+          py = y + 66;
+        }
+        pill(x + 16, py, o.tag, stroke, light);
+        const lines = wrap(o.desc, 15, w - 32);
+        let ty = py + 24 + 22;
+        for (const l of lines) {
+          el('text', { x: x + 16, y: ty, 'font-size': 15, fill: C.d }, svg, l);
+          ty += 20.5;
+        }
+        if (ty - 20.5 + 8 > y + h)
+          console.warn('Desborda:', o.title, ty, y + h);
+      }
+
+      // Geometría
+      const A_Y = 405,
+        A_H = 210,
+        B_Y = 665,
+        B_H = 185,
+        BUS = 888;
+      const SDD = { x: 425, w: 215 },
+        TA = { x: 740, w: 215 },
+        PR = { x: 1055, w: 215 },
+        RV = { x: 1370, w: 215 };
+      const ROJO = { x: 880, w: 250 },
+        VERDE = { x: 1195, w: 250 };
+
+      // Conexiones (antes de los nodos)
+      arrow(`M155,720 V755`, { c: C.vl, dash: '3 4' });
+      label(165, 742, 'lee', C.vl, 'start', 12);
+      arrow(`M155,500 V535`, { c: GR, dash: '3 4', start: true });
+      label(165, 522, 'pide informe', GRL, 'start', 12);
+      arrow(`M155,330 V295`, { c: GR, dash: '3 4', start: true });
+      label(165, 317, 'consulta', GRL, 'start', 12);
+      arrow(`M280,450 H425`, { c: GR, w: 1.8 });
+      label(352, 440, 'especificación', GRL, 'middle', 13);
+      label(352, 468, 'lenguaje natural', GRL, 'middle', 13);
+      arrow(`M425,494 H280`, { c: C.vl, w: 1.8 });
+      label(352, 512, 'proposal +', C.vl, 'middle', 13);
+      label(352, 530, 'tasks', C.vl, 'middle', 13);
+      label(352, 562, '↻ hasta aprobar', GRL, 'middle', 13);
+      arrow(`M280,210 H397 V418 H425`, { c: C.g, dash: '3 4' });
+      label(338, 202, 'consulta', C.d);
+      arrow(`M280,840 H397 V585 H425`, { c: C.o, dash: '5 4', start: true });
+      label(290, 861, 'lee y anota', C.ol, 'start');
+      arrow(`M640,510 H740`);
+      label(690, 502, 'tarea', C.vl);
+      arrow(`M910,615 V665`);
+      label(918, 647, 'pruebas', C.vl, 'start');
+      arrow(`M1095,665 V615`);
+      label(1087, 647, 'rojo ✓', C.vl, 'end');
+      arrow(`M1235,615 V665`);
+      label(1243, 647, 'código', C.vl, 'start');
+      arrow(`M1195,780 H1162 V615`, { c: C.o });
+      label(1170, 647, 'errores', C.ol, 'start');
+      arrow(`M1410,665 V615`);
+      label(1418, 647, 'pasa', C.vl, 'start');
+      arrow(`M1540,615 V${BUS} H532 V850`);
+      label(1040, BUS - 5, 'aprobado', C.vl);
+      arrow(`M1320,850 V868 H590 V850`, { c: C.vl, dash: '3 4' });
+      label(960, 864, 'tarea sin marca: sin revisión', C.vl, 'middle', 12);
+      arrow(`M532,665 V615`);
+      label(540, 647, 'siguiente tarea', C.vl, 'start');
+      arrow(`M1540,405 V338 H460 V405`, { c: C.o });
+      label(1000, 343, 'observaciones · vuelven al orquestador', C.ol);
+      arrow(`M570,405 V370 H1440`, {
+        c: C.vl,
+        w: 1.2,
+        dash: '3 4',
+        end: false,
+      });
+      for (const x of [840, 1162, 1440])
+        arrow(`M${x},370 V405`, { c: C.vl, w: 1.2, dash: '3 4' });
+      label(1005, 375, 'delega y registra', C.vl);
+      arrow(`M990,240 V295`, { c: C.o });
+      label(
+        1002,
+        273,
+        'lanza una sesión por tarea · audita sin confiar en el orquestador',
+        C.ol,
+        'start',
+      );
+      arrow(`M1610,510 H1705`, { c: C.vl, dash: '6 5' });
+      label(1657, 474, 'cierre ·', C.vl, 'middle', 12);
+      label(1657, 491, 'check.mjs full', C.vl, 'middle', 12);
+
+      // Nodos
+      node(610, 122, 760, 118, {
+        kind: 'script',
+        title: 'loop.mjs · Controlador',
+        tag: 'Sin modelo · script',
+        desc: 'Relanza una sesión por tarea con el perfil sdd-loop y un entorno sin secretos, y audita cada vuelta por programa. Topes: 10 vueltas · 300 créditos por vuelta · 1000 totales · 2 sin avance · cierre ≥ 90 min.',
+      });
+      node(30, 125, 250, 170, {
+        kind: 'ai',
+        title: 'Investigador',
+        sub: 'Opcional · solo lectura',
+        tag: 'Perfil del proyecto',
+        desc: 'Consulta documentación y fuentes con citas. No implementa; fuera del loop.',
+      });
+      node(30, 330, 250, 170, {
+        kind: 'start',
+        title: 'Persona',
+        tag: 'Inicio · decisión humana',
+        desc: 'Describe la necesidad, confirma el carril, aprueba proposal y tasks, lanza el loop y consulta.',
+      });
+      node(30, 535, 250, 185, {
+        kind: 'ai',
+        title: 'audit-agent-loop',
+        sub: 'Auditoría · solo lectura',
+        tag: 'Skill · audit.mjs',
+        desc: 'Informe de una tarea o del cambio: vueltas, créditos por agente, anomalías y resultado de la QA, antes y después de ella.',
+      });
+      node(30, 755, 250, 170, {
+        kind: 'script',
+        title: 'Memoria · OpenSpec',
+        tag: 'Sin modelo · evidencia',
+        desc: 'tasks.md (progreso), loop/run-log.jsonl y evidence.json (evidencia anonimizada).',
+      });
+
+      node(SDD.x, A_Y, SDD.w, A_H, {
+        kind: 'ai',
+        title: 'SDD Orquestador',
+        sub: 'Chat · en la vuelta, sdd-loop',
+        tag: 'Sonnet 5.5 · vuelta: Haiku 5.5',
+        desc: 'En cada vuelta, con el perfil liviano sdd-loop: toma la tarea, delega cada fase y registra la evidencia. No escribe código ni pruebas.',
+      });
+      node(TA.x, A_Y, TA.w, A_H, {
+        kind: 'ai',
+        title: 'SDD Tester',
+        sub: 'Fase roja',
+        tag: 'Claude Sonnet 5.5',
+        desc: 'Traduce los escenarios del cambio en pruebas que deben fallar por su aserción.',
+      });
+      node(PR.x, A_Y, PR.w, A_H, {
+        kind: 'ai',
+        title: 'SDD Programador',
+        sub: 'Fase verde',
+        tag: 'Claude Haiku 5.5',
+        desc: 'Implementa lo mínimo para que pasen las pruebas. No puede modificarlas.',
+      });
+      node(RV.x, A_Y, RV.w, A_H, {
+        kind: 'ai',
+        title: 'SDD Revisor',
+        sub: 'Revisor · solo lectura',
+        tag: 'GPT 6.2 Sol',
+        desc: 'Una vez al cierre sobre el diff completo (review-diff --full) y por tarea solo si toca un escalador.',
+      });
+
+      node(ROJO.x, B_Y, ROJO.w, B_H, {
+        kind: 'script',
+        title: 'Sensor · Rojo',
+        tag: 'Sin modelo · script',
+        desc: 'tdd.mjs red: exige que las pruebas fallen por su aserción y registra el rojo.',
+      });
+      node(VERDE.x, B_Y, VERDE.w, B_H, {
+        kind: 'script',
+        title: 'Sensor · Verde',
+        tag: 'Sin modelo · script',
+        desc: 'tdd.mjs green y guard, check.mjs task y hook stop-gate: pruebas intactas, sin rutas restringidas.',
+      });
+      node(SDD.x, B_Y, SDD.w, B_H, {
+        kind: 'script',
+        title: 'Confirmación',
+        sub: 'Una por tarea',
+        tag: 'Sin modelo · git',
+        desc: 'Marca la tarea y crea una sola confirmación trazable; los hooks escanean secretos.',
+      });
+
+      node(1705, 410, 185, 310, {
+        kind: 'ai',
+        title: 'SDD QA',
+        sub: 'Después del loop',
+        tag: 'Claude Sonnet 5.5',
+        desc: 'Con las tareas cerradas: pasada de navegador según las reglas del proyecto. Produce evidencia; la aceptación final es de la persona.',
+      });
+
+      drawLabels();
+
+      // Franja de carriles (fuera del grupo escalado)
+      function band(x, y, w, h, o) {
+        const kinds = {
+          ai: [C.v, C.vl, '139,92,246'],
+          human: [C.g, C.d, '142,132,173'],
+          start: [GR, GRL, '134,239,172'],
+        };
+        const [stroke, light, rgb] = kinds[o.kind];
+        el(
+          'rect',
+          {
+            x,
+            y,
+            width: w,
+            height: h,
+            rx: 12,
+            fill: o.kind === 'start' ? '#1D2D2B' : C.card,
+            stroke,
+            'stroke-width': 1.5,
+            style: `filter:drop-shadow(0 0 5px rgba(${rgb},.4))`,
+          },
+          root,
+        );
+        el(
+          'text',
+          {
+            x: x + 16,
+            y: y + 29,
+            'font-size': 20,
+            'font-weight': 700,
+            fill: C.t,
+          },
+          root,
+          o.title,
+        );
+        const px = x + 16 + tw(o.title, 20, 700) + 14;
+        const pw = tw(o.tag, 12.5, 600) + 22;
+        el(
+          'rect',
+          {
+            x: px,
+            y: y + 10,
+            width: pw,
+            height: 24,
+            rx: 12,
+            fill: stroke,
+            'fill-opacity': 0.14,
+            stroke,
+            'stroke-width': 1,
+            'stroke-opacity': 0.85,
+          },
+          root,
+        );
+        el(
+          'text',
+          {
+            x: px + 11,
+            y: y + 26.5,
+            'font-size': 12.5,
+            'font-weight': 600,
+            fill: light,
+          },
+          root,
+          o.tag,
+        );
+        wrap(o.desc, 15, w - 32).forEach((l, i) =>
+          el(
+            'text',
+            { x: x + 16, y: y + 56 + i * 20, 'font-size': 15, fill: C.d },
+            root,
+            l,
+          ),
+        );
+      }
+      function rootArrow(d, color, mk, dash) {
+        const a = {
+          d,
+          fill: 'none',
+          stroke: color,
+          'stroke-width': 1.8,
+          'stroke-linejoin': 'round',
+          'stroke-linecap': 'round',
+          'marker-end': `url(#${mk})`,
+        };
+        if (dash) a['stroke-dasharray'] = dash;
+        el('path', a, root);
+      }
+      const BAND_Y = 124,
+        BAND_H = 98;
+      band(64, BAND_Y, 536, BAND_H, {
+        kind: 'ai',
+        title: 'Carril directo',
+        tag: 'Sin escalador · no entra al loop',
+        desc: 'El agente lo hace en línea tras tu aprobación, sin documento ni loop. Mantiene prueba primero o exención, tipos completos y navegador en UI.',
+      });
+      band(640, BAND_Y, 640, BAND_H, {
+        kind: 'start',
+        title: 'Clasificación en dos carriles',
+        tag: 'Antes de implementar',
+        desc: 'El orquestador propone el carril con su motivo; la persona lo confirma o lo cambia, y el agente nunca baja de carril por su cuenta.',
+      });
+      band(1320, BAND_Y, 536, BAND_H, {
+        kind: 'ai',
+        title: 'Carril documentado',
+        tag: 'No reanudable o escalador',
+        desc: 'Un documento, una aprobación y loop: proposal (objetivo, alcance, specs, decisiones si hay escalador) y tasks.',
+      });
+      rootArrow(`M640,173 H600`, C.vl, 'mv');
+      rootArrow(`M1280,173 H1320`, C.vl, 'mv');
+      // Carril documentado: entra al loop
+      rootArrow(`M1430,${BAND_Y + BAND_H} V388`, C.vl, 'mv');
+      el(
+        'text',
+        {
+          x: 1442,
+          y: 300,
+          'font-size': 13,
+          'font-style': 'italic',
+          'font-weight': 500,
+          fill: C.vl,
+        },
+        root,
+        'proposal + tasks aprobados',
+      );
+
+      // Principios
+      {
+        const items = [
+          ['Quien implementa no aprueba', C.v, C.vl],
+          ['Prueba primero (TDD)', C.v, C.vl],
+          ['El controlador audita por programa, no por declaración', C.o, C.ol],
+        ];
+        const ws = items.map(i => tw(i[0], 16, 500) + 58);
+        const total = ws.reduce((a, b) => a + b, 0) + 24 * (items.length - 1);
+        let x = 990 - total / 2;
+        items.forEach((it, i) => {
+          el('rect', {
+            x,
+            y: 952,
+            width: ws[i],
+            height: 38,
+            rx: 19,
+            fill: C.card,
+            stroke: it[1],
+            'stroke-width': 1.3,
+          });
+          el('circle', { cx: x + 22, cy: 971, r: 4.5, fill: it[2] });
+          el(
+            'text',
+            {
+              x: x + 38,
+              y: 977,
+              'font-size': 16,
+              'font-weight': 500,
+              fill: C.t,
+            },
+            svg,
+            it[0],
+          );
+          x += ws[i] + 24;
+        });
+      }
+
+      // Leyenda y estados
+      el('line', {
+        x1: 64,
+        x2: 1856,
+        y1: 1020,
+        y2: 1020,
+        stroke: C.vl,
+        'stroke-opacity': 0.18,
+      });
+      {
+        let x = 64;
+        const y = 1052;
+        el('rect', {
+          x,
+          y: y - 12,
+          width: 16,
+          height: 16,
+          rx: 4,
+          fill: 'none',
+          stroke: GR,
+          'stroke-width': 1.5,
+        });
+        el(
+          'text',
+          { x: x + 26, y, 'font-size': 14, fill: C.m },
+          svg,
+          'Inicio del flujo',
+        );
+        x += 26 + tw('Inicio del flujo', 14) + 36;
+        el('rect', {
+          x,
+          y: y - 12,
+          width: 16,
+          height: 16,
+          rx: 4,
+          fill: 'none',
+          stroke: C.v,
+          'stroke-width': 1.5,
+        });
+        el(
+          'text',
+          { x: x + 26, y, 'font-size': 14, fill: C.m },
+          svg,
+          'Agente con IA',
+        );
+        x += 26 + tw('Agente con IA', 14) + 36;
+        el('rect', {
+          x,
+          y: y - 12,
+          width: 16,
+          height: 16,
+          rx: 4,
+          fill: 'none',
+          stroke: C.o,
+          'stroke-width': 1.5,
+        });
+        el(
+          'text',
+          { x: x + 26, y, 'font-size': 14, fill: C.m },
+          svg,
+          'Script o evidencia sin modelo',
+        );
+        x += 26 + tw('Script o evidencia sin modelo', 14) + 36;
+        el('line', {
+          x1: x,
+          x2: x + 30,
+          y1: y - 4,
+          y2: y - 4,
+          stroke: C.vl,
+          'stroke-width': 1.5,
+          'stroke-dasharray': '4 4',
+        });
+        el(
+          'text',
+          { x: x + 40, y, 'font-size': 14, fill: C.m },
+          svg,
+          'Relación de lectura o apoyo',
+        );
+        x += 40 + tw('Relación de lectura o apoyo', 14) + 36;
+        el('line', {
+          x1: x,
+          x2: x + 30,
+          y1: y - 4,
+          y2: y - 4,
+          stroke: C.o,
+          'stroke-width': 1.5,
+        });
+        el(
+          'text',
+          { x: x + 40, y, 'font-size': 14, fill: C.m },
+          svg,
+          'Retorno por error u observación',
+        );
+      }
+      {
+        const st = [
+          ['completado', C.v, C.vl],
+          ['bloqueado', C.o, C.ol],
+          ['estancado', C.o, C.ol],
+          ['agotado', C.o, C.ol],
+          ['créditos agotados', C.o, C.ol],
+        ];
+        const ws = st.map(s => tw(s[0], 13, 500) + 28);
+        const total = ws.reduce((a, b) => a + b, 0) + 10 * (st.length - 1);
+        let x = 1856 - total;
+        st.forEach((s, i) => {
+          el('rect', {
+            x,
+            y: 1034,
+            width: ws[i],
+            height: 26,
+            rx: 13,
+            fill: s[1],
+            'fill-opacity': 0.1,
+            stroke: s[1],
+            'stroke-width': 1,
+            'stroke-opacity': 0.8,
+          });
+          el(
+            'text',
+            {
+              x: x + 14,
+              y: 1052,
+              'font-size': 13,
+              'font-weight': 500,
+              fill: s[2],
+            },
+            svg,
+            s[0],
+          );
+          x += ws[i] + 10;
+        });
+        const lab = 'Estados finales';
+        el(
+          'text',
+          {
+            x: 1856 - total - 14,
+            y: 1052,
+            'text-anchor': 'end',
+            'font-size': 14,
+            fill: C.m,
+          },
+          svg,
+          lab,
+        );
+      }
+      document.title = 'listo';
+    </script>
+  </body>
+</html>

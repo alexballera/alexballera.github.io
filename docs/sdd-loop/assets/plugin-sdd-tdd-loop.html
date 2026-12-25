@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Plugin sdd-tdd-loop</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #0b0716;
+      }
+      svg {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <svg
+      id="s"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1920"
+      height="1080"
+      viewBox="0 0 1920 1080"
+      font-family="'Segoe UI', Inter, Arial, sans-serif"
+    ></svg>
+    <script>
+      // Misma paleta y piezas que arnes-y-loop.html, para que ambas se lean como un juego.
+      const NS = 'http://www.w3.org/2000/svg';
+      const svg = document.getElementById('s');
+      const MONO = "Consolas, 'Cascadia Mono', monospace";
+      const C = {
+        bg: '#0B0716',
+        card: '#1A1230',
+        v: '#8B5CF6',
+        vl: '#C4B5FD',
+        o: '#F97316',
+        ol: '#FDBA74',
+        t: '#F5F3FF',
+        m: '#B7ADCC',
+        d: '#D6CFEA',
+        gr: '#86EFAC',
+        grl: '#BBF7D0',
+      };
+      const KINDS = {
+        ai: [C.v, C.vl, '139,92,246', C.card],
+        script: [C.o, C.ol, '249,115,22', C.card],
+        start: [C.gr, C.grl, '134,239,172', '#1D2D2B'],
+      };
+      const overflow = [];
+
+      function el(n, a = {}, p = svg, txt) {
+        const e = document.createElementNS(NS, n);
+        for (const k in a) e.setAttribute(k, a[k]);
+        if (txt !== undefined) e.textContent = txt;
+        p.appendChild(e);
+        return e;
+      }
+      function tw(s, size, weight = 400, family) {
+        const a = {
+          'font-size': size,
+          'font-weight': weight,
+          visibility: 'hidden',
+        };
+        if (family) a['font-family'] = family;
+        const t = el('text', a, svg, s);
+        const w = t.getComputedTextLength();
+        t.remove();
+        return w;
+      }
+      function box(x, y, w, h, kind, extra = {}) {
+        const [stroke, , rgb, fill] = KINDS[kind];
+        return el('rect', {
+          x,
+          y,
+          width: w,
+          height: h,
+          rx: 14,
+          fill,
+          stroke,
+          'stroke-width': 1.5,
+          style: `filter:drop-shadow(0 0 6px rgba(${rgb},.45))`,
+          ...extra,
+        });
+      }
+      function pill(x, y, text, kind, size = 14, h = 28) {
+        const [stroke, light] = KINDS[kind];
+        const w = tw(text, size, 600) + 26;
+        el('rect', {
+          x,
+          y,
+          width: w,
+          height: h,
+          rx: h / 2,
+          fill: stroke,
+          'fill-opacity': 0.14,
+          stroke,
+          'stroke-width': 1,
+          'stroke-opacity': 0.85,
+        });
+        el(
+          'text',
+          {
+            x: x + 13,
+            y: y + h / 2 + size * 0.36,
+            'font-size': size,
+            'font-weight': 600,
+            fill: light,
+          },
+          svg,
+          text,
+        );
+        return w;
+      }
+
+      // Fondo, degradados y flecha
+      const defs = el('defs');
+      function radial(id, cx, cy, r, color, op) {
+        const g = el('radialGradient', { id, cx, cy, r }, defs);
+        el('stop', { offset: '0', 'stop-color': color, 'stop-opacity': op }, g);
+        el(
+          'stop',
+          { offset: '1', 'stop-color': color, 'stop-opacity': '0' },
+          g,
+        );
+      }
+      radial('gv', '12%', '10%', '55%', '#7C3AED', '.18');
+      radial('go', '92%', '95%', '50%', '#F97316', '.10');
+      const lg = el(
+        'linearGradient',
+        { id: 'num', x1: '0', y1: '0', x2: '1', y2: '1' },
+        defs,
+      );
+      el('stop', { offset: '0', 'stop-color': C.vl }, lg);
+      el('stop', { offset: '1', 'stop-color': C.ol }, lg);
+      const mk = el(
+        'marker',
+        {
+          id: 'mv',
+          viewBox: '0 0 10 10',
+          refX: 9,
+          refY: 5,
+          markerWidth: 7,
+          markerHeight: 7,
+          orient: 'auto',
+        },
+        defs,
+      );
+      el('path', { d: 'M1,1 L9,5 L1,9 z', fill: C.vl }, mk);
+      el('rect', { width: 1920, height: 1080, fill: C.bg });
+      el('rect', { width: 1920, height: 1080, fill: 'url(#gv)' });
+      el('rect', { width: 1920, height: 1080, fill: 'url(#go)' });
+
+      // Título
+      el('rect', { x: 64, y: 42, width: 4, height: 66, rx: 2, fill: C.v });
+      el(
+        'text',
+        { x: 86, y: 78, 'font-size': 40, 'font-weight': 700, fill: C.t },
+        svg,
+        'sdd-tdd-loop · IA que programa con disciplina',
+      );
+      el(
+        'text',
+        { x: 86, y: 106, 'font-size': 19, fill: C.m },
+        svg,
+        'Un plugin instala en cualquier proyecto el arnés SDD + TDD: agentes por rol, pruebas primero y cada paso auditado',
+      );
+
+      // Cifras
+      {
+        const kpis = [
+          ['1', 'comando', 'instala todo en el proyecto'],
+          ['6', 'agentes', 'cada uno con un único rol'],
+          ['2', 'carriles', 'directo o documentado con loop'],
+          ['0', 'dependencias', 'no toca package.json ni lockfile'],
+        ];
+        const gap = 24,
+          w = (1792 - gap * 3) / 4;
+        kpis.forEach(([n, unit, desc], i) => {
+          const x = 64 + i * (w + gap);
+          box(x, 136, w, 120, 'ai', { fill: '#140E26' });
+          el(
+            'text',
+            {
+              x: x + 28,
+              y: 220,
+              'font-size': 76,
+              'font-weight': 800,
+              fill: 'url(#num)',
+            },
+            svg,
+            n,
+          );
+          const nx = x + 28 + tw(n, 76, 800) + 20;
+          el(
+            'text',
+            { x: nx, y: 186, 'font-size': 26, 'font-weight': 700, fill: C.t },
+            svg,
+            unit,
+          );
+          el('text', { x: nx, y: 216, 'font-size': 17, fill: C.m }, svg, desc);
+        });
+      }
+
+      // Tarjetas numeradas
+      {
+        const cards = [
+          [
+            'ai',
+            'Qué resuelve',
+            [
+              'Prueba primero, siempre',
+              'Una tarea por vuelta, trazable',
+              'Topes de costo y de tiempo',
+              'Cualquier framework',
+            ],
+          ],
+          [
+            'start',
+            'Requisitos',
+            [
+              'Node.js 22+ y Git (SSH)',
+              'Copilot CLI',
+              'CLI de OpenSpec',
+              'gitleaks o Docker',
+            ],
+          ],
+          [
+            'ai',
+            'Qué incluye',
+            [
+              'Motor del loop y sensores',
+              '6 agentes + hook de cierre',
+              'Esquema OpenSpec sdd-lite',
+              'Guía y auditoría de créditos',
+            ],
+          ],
+          [
+            'script',
+            'Seguridad',
+            [
+              'Sesiones sin credenciales',
+              'Sin push, reset ni checkout',
+              'gitleaks en commit y push',
+              'Quien implementa no aprueba',
+            ],
+          ],
+        ];
+        const gap = 24,
+          w = (1792 - gap * 3) / 4,
+          y = 284,
+          h = 300;
+        cards.forEach(([kind, title, items], i) => {
+          const [stroke, light] = KINDS[kind];
+          const x = 64 + i * (w + gap);
+          box(x, y, w, h, kind);
+          el('rect', {
+            x: x + 1,
+            y: y + 1,
+            width: w - 2,
+            height: 5,
+            rx: 2.5,
+            fill: stroke,
+          });
+          el('circle', {
+            cx: x + 50,
+            cy: y + 58,
+            r: 26,
+            fill: stroke,
+            'fill-opacity': 0.16,
+            stroke,
+            'stroke-width': 1.5,
+          });
+          el(
+            'text',
+            {
+              x: x + 50,
+              y: y + 66,
+              'text-anchor': 'middle',
+              'font-size': 22,
+              'font-weight': 800,
+              fill: light,
+            },
+            svg,
+            String(i + 1).padStart(2, '0'),
+          );
+          el(
+            'text',
+            {
+              x: x + 92,
+              y: y + 67,
+              'font-size': 27,
+              'font-weight': 700,
+              fill: C.t,
+            },
+            svg,
+            title,
+          );
+          items.forEach((it, j) => {
+            const iy = y + 132 + j * 44;
+            el('path', {
+              d: `M${x + 30},${iy - 7} l6,6 l11,-12`,
+              fill: 'none',
+              stroke: light,
+              'stroke-width': 2.4,
+              'stroke-linecap': 'round',
+              'stroke-linejoin': 'round',
+            });
+            el(
+              'text',
+              { x: x + 60, y: iy, 'font-size': 19.5, fill: C.d },
+              svg,
+              it,
+            );
+            if (tw(it, 19.5) > w - 80) overflow.push(it);
+          });
+        });
+      }
+
+      // Instalación
+      {
+        const y = 612,
+          h = 150;
+        box(64, y, 1792, h, 'start');
+        el(
+          'text',
+          { x: 92, y: y + 44, 'font-size': 27, 'font-weight': 700, fill: C.t },
+          svg,
+          'Instalación en un paso',
+        );
+        pill(
+          92 + tw('Instalación en un paso', 27, 700) + 18,
+          y + 20,
+          'Sin clonar · sin dependencias nuevas',
+          'start',
+        );
+        const cmd =
+          'npx -y "git+ssh://git@gitlab.com/Naranja-Digital/khatu/idp/sdd-tdd-loop.git#vX.Y.Z" --apply';
+        el('rect', {
+          x: 92,
+          y: y + 70,
+          width: 1180,
+          height: 50,
+          rx: 10,
+          fill: C.bg,
+          stroke: C.gr,
+          'stroke-opacity': 0.4,
+        });
+        el(
+          'text',
+          {
+            x: 112,
+            y: y + 102,
+            'font-size': 18,
+            'font-family': MONO,
+            fill: C.grl,
+          },
+          svg,
+          '$ ' + cmd,
+        );
+        if (tw('$ ' + cmd, 18, 400, MONO) > 1140) overflow.push('comando');
+        const facts = [
+          ['GitLab', 'Naranja-Digital/khatu/idp/sdd-tdd-loop'],
+          ['También', 'pnpm 10 · Yarn 4.12+'],
+          ['Versiones', 'SemVer y CHANGELOG'],
+        ];
+        facts.forEach(([k, v], i) => {
+          const fy = y + 62 + i * 28;
+          el(
+            'text',
+            {
+              x: 1310,
+              y: fy,
+              'font-size': 17,
+              'font-weight': 700,
+              fill: C.grl,
+            },
+            svg,
+            k,
+          );
+          el('text', { x: 1410, y: fy, 'font-size': 17, fill: C.d }, svg, v);
+          if (1410 + tw(v, 17) > 1836) overflow.push(v);
+        });
+      }
+
+      // Carriles
+      {
+        const lanes = [
+          [
+            'Carril directo',
+            'Cambios acotados',
+            ['Confirmas el carril', 'Prueba roja', 'Corrección', 'Validación'],
+          ],
+          [
+            'Carril documentado',
+            'Cambios grandes o sensibles',
+            [
+              'Apruebas el plan',
+              'Loop por tarea',
+              'Revisión',
+              'QA de navegador',
+            ],
+          ],
+        ];
+        const gap = 24,
+          w = (1792 - gap) / 2,
+          y = 790,
+          h = 200;
+        lanes.forEach(([title, tag, steps], i) => {
+          const x = 64 + i * (w + gap);
+          box(x, y, w, h, 'ai');
+          el(
+            'text',
+            {
+              x: x + 28,
+              y: y + 46,
+              'font-size': 27,
+              'font-weight': 700,
+              fill: C.t,
+            },
+            svg,
+            title,
+          );
+          pill(x + 28 + tw(title, 27, 700) + 16, y + 22, tag, 'ai');
+          // Pasos como círculos numerados sobre una línea, igual de anchos.
+          const sx0 = x + 120,
+            sx1 = x + w - 120,
+            cy = y + 112;
+          el('line', {
+            x1: sx0,
+            x2: sx1,
+            y1: cy,
+            y2: cy,
+            stroke: C.vl,
+            'stroke-width': 2,
+            'stroke-dasharray': '6 6',
+            'stroke-opacity': 0.7,
+          });
+          steps.forEach((s, j) => {
+            const cx = sx0 + (j * (sx1 - sx0)) / (steps.length - 1);
+            el('circle', {
+              cx,
+              cy,
+              r: 22,
+              fill: '#241848',
+              stroke: j === steps.length - 1 ? C.gr : C.v,
+              'stroke-width': 2,
+            });
+            el(
+              'text',
+              {
+                x: cx,
+                y: cy + 7,
+                'text-anchor': 'middle',
+                'font-size': 19,
+                'font-weight': 800,
+                fill: j === steps.length - 1 ? C.grl : C.vl,
+              },
+              svg,
+              String(j + 1),
+            );
+            el(
+              'text',
+              {
+                x: cx,
+                y: cy + 56,
+                'text-anchor': 'middle',
+                'font-size': 18.5,
+                'font-weight': 600,
+                fill: C.d,
+              },
+              svg,
+              s,
+            );
+          });
+        });
+      }
+
+      // Pie
+      el('line', {
+        x1: 64,
+        x2: 1856,
+        y1: 1018,
+        y2: 1018,
+        stroke: C.vl,
+        'stroke-opacity': 0.18,
+      });
+      {
+        const items = [
+          ['Quien implementa no aprueba', C.v, C.vl],
+          ['Prueba primero (TDD)', C.v, C.vl],
+          ['El controlador audita por programa, no por declaración', C.o, C.ol],
+        ];
+        let x = 64;
+        for (const [text, , dot] of items) {
+          el('circle', { cx: x + 6, cy: 1048, r: 5, fill: dot });
+          el(
+            'text',
+            {
+              x: x + 20,
+              y: 1054,
+              'font-size': 16,
+              'font-weight': 500,
+              fill: C.d,
+            },
+            svg,
+            text,
+          );
+          x += 20 + tw(text, 16, 500) + 40;
+        }
+        el(
+          'text',
+          {
+            x: 1856,
+            y: 1054,
+            'text-anchor': 'end',
+            'font-size': 15,
+            fill: C.m,
+          },
+          svg,
+          'El flujo completo, en arnes-y-loop.png',
+        );
+      }
+      if (overflow.length)
+        el(
+          'text',
+          {
+            x: 960,
+            y: 20,
+            'text-anchor': 'middle',
+            'font-size': 16,
+            fill: 'red',
+          },
+          svg,
+          'DESBORDA ' + overflow.join(' | '),
+        );
+      document.title = 'listo';
+    </script>
+  </body>
+</html>

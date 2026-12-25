@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "hooks": {
+    "agentStop": [
+      {
+        "type": "command",
+        "bash": "node scripts/agent-loop/stop-gate.mjs",
+        "powershell": "node scripts/agent-loop/stop-gate.mjs",
+        "timeoutSec": 900
+      }
+    ]
+  }
+}

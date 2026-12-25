@@ -1,0 +1,3 @@
+#!/bin/sh
+# Escaneo de secretos del arnés SDD + TDD (gitleaks o Docker).
+node scripts/commit-guard/commit-scan.mjs staged
