@@ -34,10 +34,11 @@ Desarrollador Frontend orientado a objetivos con experiencia en sectores bancari
 
 ## 🛠️ Tecnologías del Sitio
 
-- **Framework**: Astro v5.6.1
-- **UI Library**: Preact v10.26.2
-- **Styling**: TailwindCSS v4.1.8
-- **Icons**: astro-icon v1.1.5
+- **Framework**: Astro v5.15
+- **UI Library**: Preact v10.29
+- **Styling**: TailwindCSS v4.1
+- **Icons**: astro-icon v1.2
+- **Runtime**: Node.js 22 LTS (≥ 22.12; ver `.nvmrc` y `engines` en `package.json`)
 - **Internacionalización**: Soporte ES/EN nativo
 - **Despliegue**: GitHub Pages con dominio personalizado
 
@@ -75,7 +76,7 @@ Desarrollador Frontend orientado a objetivos con experiencia en sectores bancari
    - Segmentos en `src/i18n/segments/*.ts`
    - Merge tipado en `src/i18n/ui.ts`
    - Utilidades: `getLangFromUrl`, `useTranslations`
-   - Script de paridad: `npm run i18n:check` (falla build si faltan claves)
+   - Script de paridad: `npm run check:i18n` (también se ejecuta en CI)
 
 7. **⚙️ Rendimiento / DX**
    - Migración a `import.meta.glob` (sin deprecaciones)
@@ -88,8 +89,8 @@ Desarrollador Frontend orientado a objetivos con experiencia en sectores bancari
 # Clonar repositorio
 git clone https://github.com/alexballera/alexballera.github.io.git
 
-# Instalar dependencias
-npm install
+# Instalar dependencias (Node 22: `nvm use` lee .nvmrc)
+npm ci
 
 # Desarrollo local
 npm run dev
@@ -103,14 +104,17 @@ npm run preview
 # Linting
 npm run lint
 
-# Tests (incluye paridad i18n antes de Vitest)
+# Tests (Vitest)
 npm test
 
-# Sólo chequeo i18n
-npm run i18n:check
+# Chequeo de paridad i18n
+npm run check:i18n
+
+# Validación completa: lint → test → check:i18n → build → check:stray
+npm run validate
 ```
 
-> Nota: El flujo preferido es mediante Docker (`./docker-dev.sh start`). Evitar usar `npm install` o comandos `npm run` directamente en entornos donde la paridad de dependencias sea crítica; dentro del contenedor se garantiza entorno controlado. Los comandos anteriores se listan solo como referencia local rápida.
+> Nota: El flujo preferido es mediante Docker (`./docker-dev.sh start`). Evitar usar `npm install` o comandos `npm run` directamente en entornos donde la paridad de dependencias sea crítica; dentro del contenedor se garantiza entorno controlado. Los comandos anteriores se listan solo como referencia local rápida. Para ejecutarlos dentro del contenedor: `docker compose run --rm app npm run validate`.
 
 ## 📁 Estructura del Proyecto
 
@@ -220,10 +224,11 @@ Este proyecto incluye configuración para desarrollo con Docker, lo que permite 
 
 La configuración incluye:
 
-- **Dockerfile**: Basado en Node.js 18, optimizado para desarrollo web
-   (actualizado para Node 20 LTS + reproducibilidad con `npm ci`).
+- **Dockerfile**: Basado en `node:22-slim` (misma versión que `.nvmrc` y CI), con reproducibilidad mediante `npm ci`.
 - **docker-compose.yml**: Configura el contenedor, puertos y volúmenes
 - **docker-dev.sh**: Script de utilidades para gestionar el entorno Docker
+
+> Tras cambiar `package.json`/`package-lock.json` hay que reconstruir la imagen (`docker compose build`): `node_modules` vive en un volumen del contenedor.
 
 ---
 
@@ -248,7 +253,7 @@ Este proyecto está bajo la Licencia MIT - ver el archivo LICENSE para detalles.
 1. Crear un nuevo segmento si corresponde en `src/i18n/segments/` (mantener nombre descriptivo).
 2. Añadir claves en ambos idiomas (`es` y `en`).
 3. Exportar y asegurar inclusión en el merge de `ui.ts` (orden: común → específicos).
-4. Ejecutar `npm run i18n:check` para validar paridad.
+4. Ejecutar `npm run check:i18n` para validar paridad.
 5. Referenciar en componentes con:
    ```ts
    const t = useTranslations(lang);
@@ -279,7 +284,13 @@ La IA que asista en futuras sesiones debería preguntar si el Blog ya tiene cont
 
 ## 🔐 Calidad de Código
 - Lint: `npm run lint`
-- Tests: `npm test` (Vitest + paridad i18n)
-- Build verificación adicional: `npm run build:check`
+- Tests: `npm test` (Vitest)
+- Paridad i18n: `npm run check:i18n`
+- Validación completa: `npm run validate` (lint → test → check:i18n → build → check:stray)
+- CI: el job `validate` (lint, test, check:i18n) se ejecuta antes del build y despliegue en GitHub Pages
+
+## 🔁 Flujo SDD + TDD
+
+El repositorio incluye el arnés del plugin `sdd-tdd-loop` (cambios OpenSpec en `openspec/`, configuración del proyecto en `.sdd/config.json`). Ver [docs/sdd-loop/README.md](docs/sdd-loop/README.md) para el flujo completo.
 
 
