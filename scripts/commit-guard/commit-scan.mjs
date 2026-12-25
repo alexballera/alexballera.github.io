@@ -12,8 +12,10 @@
 // herramienta no responde a tiempo, avisa y deja continuar. Si git no puede leer el
 // diff, se rechaza: no se deja pasar sin escanear.
 import { spawnSync } from 'node:child_process';
+import console from 'node:console';
 import fs from 'node:fs';
 import path from 'node:path';
+import process from 'node:process';
 
 import { scannerStatus } from './find-gitleaks.mjs';
 

@@ -3,6 +3,7 @@
 // `npm` no imprime ese formato. Admite rutas literales y patrones `dir/*`; un
 // proyecto con patrones más complejos declara su propio comando.
 
+import console from 'node:console';
 import fs from 'node:fs';
 import path from 'node:path';
 

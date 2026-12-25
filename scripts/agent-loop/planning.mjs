@@ -5,8 +5,10 @@
 // Es código local porque adapta la metodología del repositorio (artefactos
 // locales e ignorados) a git; no contiene lógica de dominio de ningún proyecto.
 
+import console from 'node:console';
 import fs from 'node:fs';
 import path from 'node:path';
+import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 
 import { git, gitList } from './exec.mjs';

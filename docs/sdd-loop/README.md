@@ -55,13 +55,21 @@ Tienes dos formas equivalentes; ambas ejecutan el mismo `setup.mjs`.
 versión elegida en el tag:
 
 ```
-npx -y "git+ssh://git@gitlab.com/Naranja-Digital/khatu/idp/sdd-tdd-loop.git#v0.4.0"           # simula
-npx -y "git+ssh://git@gitlab.com/Naranja-Digital/khatu/idp/sdd-tdd-loop.git#v0.4.0" --apply   # copia
+npx -y "git+ssh://git@gitlab.com/Naranja-Digital/khatu/idp/sdd-tdd-loop.git#v0.5.0"           # simula
+npx -y "git+ssh://git@gitlab.com/Naranja-Digital/khatu/idp/sdd-tdd-loop.git#v0.5.0" --apply   # copia
 ```
 
 Las variantes para Yarn y pnpm, o clonando el repositorio, están en el
 [README del plugin](https://gitlab.com/Naranja-Digital/khatu/idp/sdd-tdd-loop#instalar-en-un-proyecto).
-Ningún comando modifica `package.json` ni el lockfile del proyecto.
+Ningún comando modifica el lockfile del proyecto. `package.json` solo cambia con Vitest,
+para agregar el script `test:related` si falta.
+
+El setup detecta el proyecto al crear `.sdd/config.json` (ver
+[Compatibilidad](#compatibilidad)): la rama por defecto (si no la detecta se detiene y
+pide `--base-branch <rama>`), el runner de pruebas, si es monorepo o paquete único y si
+hay Prettier y TypeScript. Sin Prettier o TypeScript omite esos chequeos y avisa; la
+skill pregunta a la persona si quiere instalarlos. También agrega `.cache/agent-loop/`
+(archivos temporales de `check.mjs`) a `.gitignore` si git no lo ignora.
 
 El repositorio es privado: hace falta acceso con tu clave SSH. Para Cursor o Claude Code
 añade `--clients cursor,claude` (ver [Clientes](#clientes)).
@@ -76,7 +84,8 @@ omite. Para actualizar tras una versión nueva, repite el mismo comando con el t
 (los cambios de cada versión están en el `CHANGELOG.md` del plugin): se
 reemplaza lo que no modificaste, se omite lo que sí (salvo `--force`) y se informa lo
 que ya no corresponde, sin borrarlo. `setup.mjs` registra los hashes de lo copiado en
-`.sdd/setup-manifest.json`, no sobrescribe nunca `.sdd/config.json` y no copia las pruebas
+`.sdd/setup-manifest.json`, no sobrescribe nunca `.sdd/config.json` (si su rama base ya
+no existe en `origin`, avisa con el valor sugerido) y no copia las pruebas
 del motor.
 
 ### OpenSpec
@@ -175,7 +184,7 @@ no la leas de un checkout no confiable.
 | `loopEnvVar`          | Sí          | Mayúsculas, termina en `_LOOP` (`SDD_AGENT_LOOP`)                 | El loop la fija en `1` en sus sesiones; el hook y las órdenes de vuelta manual la leen                                               |
 | `environmentBranches` | Sí          | Lista no vacía de ramas, sin repetidos ni `HEAD`                  | Ramas donde el loop no trabaja ni confirma                                                                                           |
 | `baseRef`             | Sí          | Referencia git válida (`origin/main`)                             | Base contra la que `check.mjs full` compara lo cambiado                                                                              |
-| `checks`              | Sí          | Objeto con los nueve comandos de abajo                            | Comandos de verificación del proyecto                                                                                                |
+| `checks`              | Sí          | Objeto con los comandos de abajo                                  | Comandos de verificación del proyecto                                                                                                |
 | `allowedShell`        | No          | Lista no vacía de prefijos de comando, sin comillas ni paréntesis | Comandos de terminal que la sesión puede ejecutar además de `node`, `git`, `openspec` y los de lectura                               |
 | `restrictedPaths`     | No          | Lista no vacía de prefijos de ruta relativos, sin `.` ni `..`     | Rutas propias del proyecto que el loop no confirma, además de las genéricas                                                          |
 | `deltaReviewModel`    | No          | Identificador de modelo sin espacios (`claude-sonnet-5.5`)        | Modelo del revisor desde la segunda pasada, que solo revisa el delta (ver [revisión](#una-vuelta))                                   |
@@ -184,19 +193,21 @@ no la leas de un checkout no confiable.
 | `environment.check`   | No          | Objeto `{ "check": "<comando>" }`                                 | Comprueba que el entorno esté listo (ver [contrato](#contrato-de-environmentcheck))                                                  |
 | `qa.instanceCommand`  | No          | Objeto `{ "instanceCommand": "<comando>" }`                       | Gestiona la instancia que usa QA (ver [contrato](#qa-de-interfaz-qainstancecommand))                                                 |
 
-Los nueve comandos de `checks`, todos obligatorios y de una sola línea:
+Los comandos de `checks`, de una sola línea. `format`/`formatFix` y `types`/`typesFull`
+son opcionales y van en pares: si falta uno del par, la configuración es inválida; si
+faltan los dos, el chequeo informa el paso como omitido.
 
-| Comando       | Marcadores obligatorios  | Qué ejecuta                                                                             |
-| ------------- | ------------------------ | --------------------------------------------------------------------------------------- |
-| `test`        | —                        | Pruebas por ruta: el loop le añade las rutas (`<test> <rutas>`) en el rojo y el verde   |
-| `testRelated` | `{files}`                | Pruebas relacionadas con los archivos cambiados                                         |
-| `types`       | —                        | Comprobación de tipos incremental, en cada vuelta con cambios                           |
-| `typesFull`   | —                        | Comprobación de tipos completa, al cierre                                               |
-| `build`       | —                        | Compilación completa, al cierre                                                         |
-| `workspaces`  | —                        | Lista los paquetes: una línea JSON por paquete con `name` y `location` (la raíz es `.`) |
-| `lint`        | `{workspace}`, `{files}` | Lint de un paquete, con los archivos relativos a él                                     |
-| `format`      | `{files}`                | Lista los archivos que incumplen el formato                                             |
-| `formatFix`   | `{files}`                | Corrige el formato de los archivos                                                      |
+| Comando       | Obligatorio | Marcadores                                    | Qué ejecuta                                                                             |
+| ------------- | ----------- | --------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `test`        | Sí          | —                                             | Pruebas por ruta: el loop le añade las rutas (`<test> <rutas>`) en el rojo y el verde   |
+| `testRelated` | Sí          | `{files}` opcional                            | Pruebas relacionadas con los archivos cambiados; sin `{files}`, la suite del paquete    |
+| `types`       | No          | —                                             | Comprobación de tipos incremental, en cada vuelta con cambios                           |
+| `typesFull`   | No          | —                                             | Comprobación de tipos completa, al cierre                                               |
+| `build`       | Sí          | —                                             | Compilación completa, al cierre                                                         |
+| `workspaces`  | Sí          | —                                             | Lista los paquetes: una línea JSON por paquete con `name` y `location` (la raíz es `.`) |
+| `lint`        | Sí          | `{files}` obligatorio; `{workspace}` opcional | Lint de un paquete con `{workspace}`, o de la raíz una sola vez sin él                  |
+| `format`      | No          | `{files}`                                     | Lista los archivos que incumplen el formato                                             |
+| `formatFix`   | No          | `{files}`                                     | Corrige el formato de los archivos                                                      |
 
 Reglas de los comandos:
 
@@ -209,10 +220,13 @@ Reglas de los comandos:
 - `allowedShell` y `environment.check` no son una barrera de seguridad: `node` puede
   ejecutar cualquier cosa. Evitan acciones por descuido; la garantía es la auditoría.
 
-Ejemplo para un monorepo con npm: es la plantilla que crea `sdd-loop-setup`. `npm` no
+Ejemplo para un monorepo con npm y Jest: es lo que genera `sdd-loop-setup` para ese
+caso (la plantilla). `npm` no
 imprime los paquetes en el formato que pide `workspaces`; el script
 `scripts/list-workspaces.mjs`, que copia la misma skill, lo resuelve (admite rutas
 literales y patrones `dir/*`; con patrones más complejos, declara tu propio comando).
+`--passWithNoTests` evita que Jest falle cuando ningún archivo cambiado tiene pruebas
+relacionadas.
 
 ```json
 {
@@ -224,7 +238,7 @@ literales y patrones `dir/*`; con patrones más complejos, declara tu propio com
   "baseRef": "origin/main",
   "checks": {
     "test": "npm test --",
-    "testRelated": "npm test -- --findRelatedTests {files}",
+    "testRelated": "npm test -- --findRelatedTests --passWithNoTests {files}",
     "types": "npx tsc --noEmit",
     "typesFull": "npx tsc --noEmit --incremental false",
     "build": "npm run build",
@@ -236,6 +250,22 @@ literales y patrones `dir/*`; con patrones más complejos, declara tu propio com
   "allowedShell": ["npm test", "npm run lint", "npx tsc", "npx prettier"]
 }
 ```
+
+Para un paquete único con Vitest, ESLint y sin Prettier ni TypeScript, el setup genera:
+
+```json
+"checks": {
+  "test": "npx vitest run",
+  "testRelated": "npm run test:related -- {files}",
+  "build": "npm run build",
+  "workspaces": "node scripts/list-workspaces.mjs",
+  "lint": "npm run lint -- {files}"
+},
+"allowedShell": ["npx vitest", "npm run test:related", "npm run lint"]
+```
+
+y agrega a `package.json` el script `"test:related": "vitest related --run"` si falta
+(Vitest no admite `--findRelatedTests`).
 
 Para comprobar una configuración sin lanzar nada:
 
@@ -253,7 +283,7 @@ distinguir mayúsculas:
 - Genéricas: `package.json`, los bloqueos de dependencias (`yarn.lock`,
   `package-lock.json`, `pnpm-lock.yaml`, `npm-shrinkwrap.json`, `bun.lock*`), los
   archivos `.env*`, `openspec/`, `specs/`, `.github/`, `.sdd/`, `scripts/agent-loop/` y
-  la configuración de tsconfig, ESLint, Prettier, Jest y Playwright.
+  la configuración de tsconfig, ESLint, Prettier, Jest, Vitest, Vite y Playwright.
 - Del proyecto: los prefijos de `restrictedPaths` (por ejemplo `.yarnrc`, `infra/`).
 
 ### Hook de cierre
@@ -355,21 +385,32 @@ verificación que su sesión acepta (los de `checks.test` y `allowedShell`).
 
 ### Supuestos del motor
 
-- Los archivos de tooling propios del proyecto viven en `scripts/**/*.mjs` y sus
-  pruebas en `scripts/**/*.test.mjs`: `check.mjs` las ejecuta con `node --test` (todas
-  en `full`, solo las relacionadas en `task`).
+- Los archivos de tooling propios del proyecto viven en `scripts/**/*.{js,mjs,cjs}` y sus
+  pruebas en `scripts/**/*.test.{js,mjs,cjs}`: `check.mjs` las ejecuta con `node --test`
+  (todas en `full`, solo las relacionadas en `task`). No pasan por `lint` ni por
+  `testRelated`.
 - `workspaces` devuelve el formato de `yarn workspaces list --json` (una línea JSON por
-  paquete); la raíz (`"location":"."`) se ignora.
-- **El motor está pensado para monorepos con paquetes.** El lint y las pruebas
-  relacionadas (`lint`, `testRelated`) solo se ejecutan para los archivos que están
-  dentro de un paquete listado por `workspaces`. En un proyecto de un único paquete en
-  la raíz esos dos chequeos no corren por vuelta; sí corren formato, tipos, pruebas de
-  tooling y, en el rojo y el verde, `test` sobre las rutas de la tarea. Cubrir ese caso
-  queda pendiente.
-- El sensor rojo reconoce como fallo por aserción la salida de Jest y de `node --test`
-  (`AssertionError`, `ERR_ASSERTION`, `expect(...)`). Un error de sintaxis, un módulo
-  que no se encuentra o una suite que no corre no cuenta como rojo válido.
+  paquete); la raíz (`"location":"."`) se ignora cuando hay otros paquetes. Si no
+  devuelve ninguno (proyecto de un solo paquete), la raíz es el único paquete: el lint y
+  las pruebas relacionadas corren sobre los archivos cambiados de la raíz. En ese caso
+  `checks.lint` no lleva `{workspace}` (la raíz no tiene nombre de paquete); si lo lleva,
+  el lint se informa como omitido.
+- El sensor rojo reconoce como fallo por aserción la salida de Jest, Vitest y
+  `node --test` (`AssertionError`, `ERR_ASSERTION`, `expect(...)`). Un error de sintaxis,
+  un módulo que no se encuentra o una suite que no corre no cuenta como rojo válido.
 - PowerShell se usa solo en Windows; en Linux y macOS el motor usa bash.
+
+### Compatibilidad
+
+| Aspecto            | Admitido                                    | Cómo lo resuelve el setup                                                                |
+| ------------------ | ------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Rama por defecto   | `main`, `master` u otra con `--base-branch` | `origin/HEAD`, luego `origin/main`/`origin/master`, luego la rama actual; si no, la pide |
+| Paquetes           | Monorepo (`workspaces`) o paquete único     | Lint por paquete con `{workspace}` o lint de raíz sin él                                 |
+| Runner de pruebas  | Jest, Vitest, `node --test`                 | Por el script `test`, las dependencias y `jest.config.*`/`vitest.config.*`; si no, Jest  |
+| Formato            | Prettier opcional                           | Sin Prettier omite `format`/`formatFix` y avisa                                          |
+| Tipos              | TypeScript opcional                         | Sin `typescript` como dependencia directa omite `types`/`typesFull` y avisa              |
+| Gestor de paquetes | npm en las plantillas; Yarn o pnpm editando | Los comandos generados usan `npm`; ajústalos y su `allowedShell` si usas otro            |
+| Sistema operativo  | Windows, Linux y macOS                      | —                                                                                        |
 
 ## Piezas
 
@@ -456,7 +497,9 @@ node scripts/agent-loop/loop.mjs --change <cambio> --max-total-credits 600
 ```
 
 `--dry-run` valida las precondiciones y muestra la siguiente tarea sin lanzar
-sesiones. El cambio se indica siempre, en kebab-case: no se deduce de la rama.
+sesiones. El cambio se indica siempre, en kebab-case: no se deduce de la rama. Entre las
+precondiciones está que `baseRef` resuelva a un commit (`git rev-parse --verify`); si
+no, el loop no arranca y el mensaje sugiere la rama detectada.
 
 | Opción                | Por defecto        | Significado                                                                                           |
 | --------------------- | ------------------ | ----------------------------------------------------------------------------------------------------- |
@@ -513,7 +556,10 @@ Un proyecto puede exponerlos como scripts de su gestor de paquetes (por ejemplo
 - `full` comprueba lo cambiado en la rama respecto de `baseRef` (formato, lint y
   pruebas relacionadas), todas las pruebas del tooling, la comprobación de tipos completa
   y el build. Reemplaza la rutina manual previa a publicar. `--base` cambia la base para
-  una rama que partió de otra.
+  una rama que partió de otra. Si la base no existe, rechaza con
+  `RECHAZADO (falló: entorno)` y la corrección sugerida, sin llegar a `git merge-base`.
+- Los chequeos opcionales que faltan en la configuración (`format`, `types`) aparecen
+  como `– <paso> omitido: <motivo>` y no rechazan.
 - Ambos corren en secuencia, se detienen en el primer fallo y terminan con una sola
   línea `CHEQUEO <modo>: APROBADO` o `RECHAZADO (falló: <comprobación>)`.
 
@@ -669,10 +715,11 @@ controlador, sin contar la sesión, añadió 1 a 2 minutos. Palancas, de más a 
   puede limitar los trabajadores en `checks.test` y `checks.testRelated` (por ejemplo
   `--maxWorkers 2`, con espacio: la sesión deniega `--opcion=valor`).
 - **Reintento único de pruebas cortadas por tiempo.** Si todos los fallos de las pruebas
-  de `check.mjs` son `Exceeded timeout of N ms` de jest, el chequeo vuelve a ejecutar una
-  sola vez esos archivos de prueba con `checks.test` (paso `pruebas:reintento`) antes de
-  rechazar. Un fallo de aserción, una suite que no carga o un archivo que no se puede
-  ubicar rechazan sin reintento.
+  de `check.mjs` son timeouts (`Exceeded timeout of N ms` de Jest o
+  `Test timed out in N ms` de Vitest), el chequeo vuelve a ejecutar una sola vez esos
+  archivos de prueba con `checks.test` (paso `pruebas:reintento`) antes de rechazar. Un
+  fallo de aserción, una suite que no carga, los `Unhandled Errors` de Vitest o un
+  archivo que no se puede ubicar rechazan sin reintento.
 
 ## Estados
 

@@ -7,8 +7,10 @@
 // cambio ni modifica git. No estima lo que falta: un dato ausente se informa como
 // ausente.
 
+import console from 'node:console';
 import fs from 'node:fs';
 import path from 'node:path';
+import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 

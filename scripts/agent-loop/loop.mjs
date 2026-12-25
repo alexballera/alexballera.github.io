@@ -5,16 +5,19 @@
 // y Copilot CLI); no contiene lógica de dominio de ningún proyecto.
 
 import { spawn, spawnSync } from 'node:child_process';
+import console from 'node:console';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import process from 'node:process';
+import { clearTimeout, setTimeout } from 'node:timers';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { spawnCheck } from './check.mjs';
 import { loadConfig } from './config.mjs';
-import { git, gitList } from './exec.mjs';
+import { baseRefProblem, git, gitList } from './exec.mjs';
 import { samePath } from './paths.mjs';
 import { findPlanningRoot } from './planning.mjs';
 import { diagnose, safeDiagnostic, sanitizeList } from './runlog.mjs';
@@ -400,8 +403,16 @@ function closingReviewMissing(tasks) {
 // entorno no corresponde, se detiene e indica la preparación necesaria. El entorno
 // (`environment`, valor o función) se comprueba al final de lo que no ejecuta
 // nada: un comando del proyecto no corre en una rama de entorno ni con cambios
-// sin confirmar.
-export function precondition({ branch, dirty, apply, environment, config }) {
+// sin confirmar. `baseRef` (valor o función) informa si la referencia base de la
+// configuración no existe: sin ella el chequeo de cierre no puede calcular el diff.
+export function precondition({
+  branch,
+  dirty,
+  apply,
+  environment,
+  baseRef,
+  config,
+}) {
   if (config.environmentBranches.includes(branch)) {
     return {
       state: 'error',
@@ -413,6 +424,10 @@ export function precondition({ branch, dirty, apply, environment, config }) {
       state: 'error',
       reason: 'El árbol de trabajo tiene cambios sin confirmar.',
     };
+  }
+  const missingBase = typeof baseRef === 'function' ? baseRef() : baseRef;
+  if (missingBase?.reason) {
+    return { state: 'error', reason: missingBase.reason };
   }
   const problem =
     typeof environment === 'function' ? environment() : environment;
@@ -987,6 +1002,7 @@ export async function runManual(deps, mode) {
     // Al registrar, el trabajo de la vuelta ya está en el árbol (también un
     // cambio de la configuración): no se ejecuta ningún comando del proyecto.
     environment: mode === 'start' ? () => deps.checkEnvironment?.() : undefined,
+    baseRef: mode === 'start' ? () => deps.checkBaseRef?.() : undefined,
     config: deps.config,
   });
   if (failed) return stop(failed.state, failed.reason);
@@ -1129,6 +1145,7 @@ export async function runLoop(deps) {
     dirty: deps.isDirty(),
     apply,
     environment: () => deps.checkEnvironment?.(),
+    baseRef: () => deps.checkBaseRef?.(),
     config: deps.config,
   });
   if (failed) return finish(failed.state, failed.reason);
@@ -1636,6 +1653,10 @@ function realDeps({ options, cwd, planningRoot, config }) {
     lockHolder: () => lockHolder(lockFile),
     isDirty: () => git(cwd, ['status', '--porcelain']).trim() !== '',
     head: () => git(cwd, ['rev-parse', 'HEAD']).trim(),
+    checkBaseRef: () => {
+      const reason = baseRefProblem(cwd, config.baseRef);
+      return reason ? { reason } : null;
+    },
     checkEnvironment: () =>
       environmentProblem(config.environment?.check, {
         cwd,

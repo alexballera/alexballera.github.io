@@ -8,6 +8,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import process from 'node:process';
 
 export const CONFIG_PATH = '.sdd/config.json';
 
@@ -24,28 +25,26 @@ const LOOP_ENV_VAR = /^[A-Z][A-Z0-9_]*_LOOP$/;
 // Los comandos que el loop entrega a los agentes (`test`, `testRelated`) no deben
 // usar opciones con la forma `--opcion=valor`: la sesión del loop las deniega
 // (Copilot CLI 1.0.118), y los agentes copian esos comandos desde la evidencia.
-const REQUIRED_CHECKS = [
-  'test',
-  'types',
-  'typesFull',
-  'build',
-  'workspaces',
-  'lint',
-  'format',
-  'formatFix',
-  'testRelated',
-];
+const REQUIRED_CHECKS = ['test', 'build', 'workspaces', 'lint', 'testRelated'];
 // Auditoría de dependencias (vulnerabilidades): solo en el chequeo completo, porque
-// suele necesitar red y el registro del proyecto.
-const OPTIONAL_CHECKS = ['audit'];
+// suele necesitar red y el registro del proyecto. Formato y tipos dependen de
+// herramientas que no todo proyecto tiene (Prettier, TypeScript): sin ellos, el
+// chequeo omite el paso con aviso.
+const OPTIONAL_CHECKS = ['audit', 'format', 'formatFix', 'types', 'typesFull'];
+// Cada par se declara completo o no se declara.
+const CHECK_PAIRS = [
+  ['format', 'formatFix'],
+  ['types', 'typesFull'],
+];
 // Nombres de variables de entorno que la sesión del modelo conserva aunque parezcan
 // secretos (la sesión recibe el entorno sin ellos por omisión).
 const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+// `{workspace}` en `lint` es opcional: sin él, el lint corre una vez desde la raíz.
+// `testRelated` sin `{files}` corre tal cual (por ejemplo `npm test` con `node --test`).
 const PLACEHOLDERS = {
-  lint: ['{workspace}', '{files}'],
+  lint: ['{files}'],
   format: ['{files}'],
   formatFix: ['{files}'],
-  testRelated: ['{files}'],
 };
 
 const isObject = value =>
@@ -134,6 +133,13 @@ function validateChecks(errors, checks) {
   for (const key of OPTIONAL_CHECKS) {
     if (checks[key] !== undefined)
       command(errors, `checks.${key}`, checks[key]);
+  }
+  for (const pair of CHECK_PAIRS) {
+    for (const [key, other] of [pair, [...pair].reverse()]) {
+      if (checks[key] === undefined && checks[other] !== undefined) {
+        errors.push(`checks.${key}: falta; va junto con checks.${other}`);
+      }
+    }
   }
   for (const [key, placeholders] of Object.entries(PLACEHOLDERS)) {
     if (typeof checks[key] !== 'string') continue;

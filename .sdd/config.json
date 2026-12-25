@@ -13,7 +13,7 @@
     "typesFull": "npx tsc --noEmit --incremental false",
     "build": "npm run build",
     "workspaces": "node scripts/list-workspaces.mjs",
-    "lint": "npm run lint --workspace {workspace} -- {files}",
+    "lint": "npm run lint -- {files}",
     "format": "npx prettier --list-different --ignore-unknown --ignore-path .prettierignore {files}",
     "formatFix": "npx prettier --write --ignore-unknown --ignore-path .prettierignore {files}"
   },

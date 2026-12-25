@@ -5,6 +5,8 @@
 // flujo de trabajo del repositorio; no contiene lógica de dominio de ningún proyecto.
 
 import { spawnSync } from 'node:child_process';
+import console from 'node:console';
+import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 
 import { spawnCheck } from './check.mjs';

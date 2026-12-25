@@ -41,10 +41,5 @@ export default [
   },
   {
     ignores: ['dist', 'node_modules', '.astro', '.astro/**']
-  },
-  {
-    // Temporal: archivos administrados por el plugin sdd-tdd-loop 0.4.0 (no editables).
-    // Quitar este bloque al actualizar el plugin a la versión que corrige sus errores de lint.
-    ignores: ['scripts/agent-loop/**', 'scripts/commit-guard/**', 'scripts/list-workspaces.mjs']
   }
 ];

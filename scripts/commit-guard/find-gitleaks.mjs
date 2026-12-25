@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import process from 'node:process';
 
 const VERSION_TIMEOUT_MS = 15_000;
 function realRun(command, args, options = {}) {

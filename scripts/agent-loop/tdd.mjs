@@ -4,10 +4,12 @@
 // con el loop de agentes; no contiene lógica de dominio de ningún proyecto.
 
 import { spawnSync } from 'node:child_process';
+import console from 'node:console';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
@@ -44,7 +46,7 @@ const RESTRICTED = [
   /(^|\/)tsconfig[^/]*\.json$/i,
   /(^|\/)\.eslint(rc|ignore)/i,
   /(^|\/)\.prettier(rc|ignore)/i,
-  /(^|\/)(jest|playwright)\.config\./i,
+  /(^|\/)(jest|playwright|vitest|vite)\.config\./i,
   // Escáner de secretos, sus hooks y su configuración: cambiarlos permitiría
   // confirmar o publicar un secreto sin que el hook lo detecte.
   /^\.gitleaks\.toml$/i,
@@ -803,7 +805,8 @@ export function recordReview({
     if (clean.omitido)
       motivos.push('Notas de revisión omitidas por seguridad.');
   }
-  const { revisionPrevia, ...current } = saved;
+  const current = { ...saved };
+  delete current.revisionPrevia;
   saveEvidence(changeDir, task, { ...current, revision });
   return { ok: true, motivos };
 }
@@ -820,7 +823,7 @@ export function recordBlock({
   const saved = readEvidence(changeDir, task) ?? { estado: 'bloqueada' };
   const fecha = now();
   const informe = `loop/bloqueos/${task}-${stamp(fecha)}.md`;
-  const full = writeReport(changeDir, informe, motivo.trim());
+  writeReport(changeDir, informe, motivo.trim());
   const clean = sanitizeText(motivo.trim(), { length: BLOCK_SUMMARY_LIMIT });
   const truncated = !clean.omitido && motivo.trim().length > clean.texto.length;
   const bloqueo = {

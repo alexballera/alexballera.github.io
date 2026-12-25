@@ -5,21 +5,26 @@
 // (Prettier, ESLint, TypeScript, Jest y el build); no contiene lógica de dominio.
 
 import { spawnSync } from 'node:child_process';
+import console from 'node:console';
 import fs from 'node:fs';
 import path from 'node:path';
+import process from 'node:process';
 import { pathToFileURL } from 'node:url';
-import { parseArgs } from 'node:util';
+import { parseArgs, stripVTControlCharacters } from 'node:util';
 
 import { loadConfig } from './config.mjs';
-import { git, gitList } from './exec.mjs';
+import { baseRefProblem, git, gitList } from './exec.mjs';
 
 // Las rutas se interpolan en comandos de shell (yarn es un .cmd en Windows): solo
 // se aceptan caracteres sin significado para el shell.
 const SAFE_PATH = /^[\w@./-]+$/;
 const SAFE_REF = /^[\w./-]+$/;
 const LINTABLE = /\.[cm]?[jt]sx?$/;
-const TOOLING = /^scripts\/.*\.mjs$/;
-export const TOOLING_TEST = /^scripts\/.*\.test\.mjs$/;
+// El tooling del proyecto (`scripts/`) se prueba con `node --test`, en JavaScript
+// de módulos o CommonJS; cada archivo con su prueba de la misma extensión.
+const TOOLING = /^scripts\/.*\.[cm]?js$/;
+export const TOOLING_TEST = /^scripts\/.*\.test\.[cm]?js$/;
+const TOOLING_ALL = 'node --test "scripts/**/*.test.{js,mjs,cjs}"';
 const OUTPUT_LIMIT = 6000;
 const MAX_BUFFER = 64 * 1024 * 1024;
 // Copias de la versión base de los archivos, para saber si ya incumplían el
@@ -39,38 +44,77 @@ function fill(template, values) {
 }
 
 // La salida del comando de paquetes del proyecto: una línea JSON por paquete con
-// `name` y `location`.
+// `name` y `location`. Sin paquetes fuera de la raíz, el proyecto es un paquete
+// único: la raíz (con su nombre si el comando lo informa) contiene todo.
 export function parseWorkspaces(output) {
-  return output
+  const all = output
     .split(/\r?\n/)
     .filter(Boolean)
     .map(line => JSON.parse(line))
-    .filter(workspace => workspace.location !== '.')
-    .map(({ name, location }) => ({ name, location }));
+    .map(({ name, location }) => ({ name: name ?? null, location }));
+  const packages = all.filter(workspace => workspace.location !== '.');
+  if (packages.length) return packages;
+  return [
+    { name: all.find(w => w.location === '.')?.name ?? null, location: '.' },
+  ];
 }
 
 function inWorkspace(file, workspace) {
-  return file.startsWith(`${workspace.location}/`);
+  return (
+    workspace.location === '.' || file.startsWith(`${workspace.location}/`)
+  );
 }
 
-// ESLint se lanza por paquete: la raíz no tiene configuración para `scripts/`.
-// El formato pasa por `check.mjs format`, que no exige a un archivo heredado lo
-// que ya incumplía en la base.
+function relativeTo(file, workspace) {
+  return workspace.location === '.'
+    ? file
+    : file.slice(workspace.location.length + 1);
+}
+
+// ESLint se lanza por paquete si `checks.lint` lleva `{workspace}` (la raíz de un
+// monorepo no tiene configuración para `scripts/`); sin ese marcador, una vez desde
+// la raíz con todos los archivos. El formato pasa por `check.mjs format`, que no
+// exige a un archivo heredado lo que ya incumplía en la base. Un chequeo que el
+// proyecto no declara se informa como omitido (`skip`) y no se ejecuta.
 export function formatAndLintSteps(files, workspaces, base, checks) {
   if (!files.length) return [];
   const steps = [
-    {
-      name: 'formato',
-      command:
-        `node scripts/agent-loop/check.mjs format --base ${base} ` +
-        files.join(' '),
-    },
+    checks.format
+      ? {
+          name: 'formato',
+          command:
+            `node scripts/agent-loop/check.mjs format --base ${base} ` +
+            files.join(' '),
+        }
+      : {
+          name: 'formato',
+          skip: 'el proyecto no declara checks.format',
+        },
   ];
+  if (!checks.lint.includes('{workspace}')) {
+    const lintable = files.filter(file => LINTABLE.test(file));
+    if (lintable.length) {
+      steps.push({
+        name: 'lint',
+        command: fill(checks.lint, { files: lintable.join(' ') }),
+      });
+    }
+    return steps;
+  }
   for (const workspace of workspaces) {
     const lintable = files
       .filter(file => inWorkspace(file, workspace) && LINTABLE.test(file))
-      .map(file => file.slice(workspace.location.length + 1));
+      .map(file => relativeTo(file, workspace));
     if (!lintable.length) continue;
+    if (!workspace.name) {
+      steps.push({
+        name: 'lint',
+        skip:
+          'checks.lint usa {workspace} y el paquete raíz no tiene nombre; ' +
+          'declara un lint sin {workspace} (por ejemplo `npm run lint -- {files}`)',
+      });
+      continue;
+    }
     steps.push({
       name: `lint:${workspace.name}`,
       command: fill(checks.lint, {
@@ -86,31 +130,39 @@ function relatedToolingTests(files, exists) {
   const tests = files
     .filter(file => TOOLING.test(file))
     .map(file =>
-      TOOLING_TEST.test(file) ? file : file.replace(/\.mjs$/, '.test.mjs'),
+      TOOLING_TEST.test(file) ? file : file.replace(/\.([cm]?js)$/, '.test.$1'),
     )
     .filter(exists);
   return [...new Set(tests)];
 }
 
-const ANSI = /\x1b\[[0-9;]*m/g;
 const FAILURE_BLOCK = /^\s*● (.+)$/;
 const JEST_TIMEOUT = /Exceeded timeout of \d+ ?ms/;
+const VITEST_TIMEOUT = /Test timed out in \d+ ?ms/;
+const FAIL_LINE = /^\s*FAIL\s+(.+)$/;
 const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 
-// Bajo carga, Jest corta pruebas lentas por su tope de tiempo (5 s por omisión)
-// aunque el código sea correcto. Se reintentan una sola vez, y solo si todos los
-// fallos son de ese tipo: una aserción fallida o una suite que no arranca nunca se
-// reintenta. Devuelve los archivos a reintentar, o null si no corresponde.
-export function timeoutRetryFiles(output, { exists, workspaces }) {
-  const lines = String(output ?? '')
-    .replace(ANSI, '')
-    .split(/\r?\n/);
-  const blocks = [];
-  for (const line of lines) {
-    const header = line.match(FAILURE_BLOCK);
-    if (header) blocks.push({ title: header[1].trim(), body: '' });
-    else if (blocks.length) blocks.at(-1).body += `${line}\n`;
-  }
+// Resuelve la ruta de un archivo de prueba informado por el runner (relativa a la
+// raíz o a su paquete). null si no es segura o no existe.
+function resolveTestFile(text, { exists, workspaces }) {
+  const token = text
+    .trim()
+    .split(/\s+/)
+    .map(part => part.replaceAll('\\', '/'))
+    .find(part => TEST_FILE.test(part));
+  if (!token || !isSafePath(token)) return null;
+  const candidates = [
+    token,
+    ...workspaces
+      .filter(workspace => workspace.location !== '.')
+      .map(workspace => `${workspace.location}/${token}`),
+  ];
+  return candidates.find(candidate => exists(candidate)) ?? null;
+}
+
+// Jest: un bloque «● <suite> › <prueba>» por fallo y una línea «FAIL <archivo>»
+// por archivo.
+function jestTimeoutFiles(lines, blocks, options) {
   const failures = blocks.filter(block => block.title !== 'Console');
   if (!failures.length) return null;
   if (
@@ -122,26 +174,59 @@ export function timeoutRetryFiles(output, { exists, workspaces }) {
   ) {
     return null;
   }
-
   const files = [];
   for (const line of lines) {
-    const fail = line.match(/^\s*FAIL\s+(.+)$/);
+    const fail = line.match(FAIL_LINE);
     if (!fail) continue;
-    const token = fail[1]
-      .trim()
-      .split(/\s+/)
-      .map(part => part.replaceAll('\\', '/'))
-      .findLast(part => TEST_FILE.test(part));
-    if (!token || !isSafePath(token)) return null;
-    const candidates = [
-      token,
-      ...workspaces.map(workspace => `${workspace.location}/${token}`),
-    ];
-    const file = candidates.find(candidate => exists(candidate));
+    const parts = fail[1].trim().split(/\s+/);
+    // Jest antepone el nombre del proyecto: la ruta es el último archivo de prueba.
+    const file = resolveTestFile(
+      parts.findLast(part => TEST_FILE.test(part.replaceAll('\\', '/'))) ?? '',
+      options,
+    );
     if (!file) return null;
     files.push(file);
   }
   return files.length ? [...new Set(files)] : null;
+}
+
+// Vitest: un bloque «FAIL <archivo> > <prueba>» por prueba fallida y
+// «FAIL <archivo> [ <archivo> ]» por suite que no arrancó.
+function vitestTimeoutFiles(lines, options) {
+  if (lines.some(line => /Unhandled Errors?/.test(line))) return null;
+  const blocks = [];
+  for (const line of lines) {
+    const fail = line.match(FAIL_LINE);
+    if (fail) blocks.push({ title: fail[1].trim(), body: '' });
+    else if (blocks.length) blocks.at(-1).body += `${line}\n`;
+  }
+  if (!blocks.length) return null;
+  const files = [];
+  for (const block of blocks) {
+    if (/\[\s*\S+\s*\]$/.test(block.title)) return null;
+    if (!VITEST_TIMEOUT.test(block.body)) return null;
+    const file = resolveTestFile(block.title.split(/\s+>\s+/)[0], options);
+    if (!file) return null;
+    files.push(file);
+  }
+  return [...new Set(files)];
+}
+
+// Bajo carga, Jest y Vitest cortan pruebas lentas por su tope de tiempo (5 s por
+// omisión) aunque el código sea correcto. Se reintentan una sola vez, y solo si
+// todos los fallos son de ese tipo: una aserción fallida o una suite que no arranca
+// nunca se reintenta. Devuelve los archivos a reintentar, o null si no corresponde.
+export function timeoutRetryFiles(output, options) {
+  const lines = stripVTControlCharacters(String(output ?? '')).split(/\r?\n/);
+  const blocks = [];
+  for (const line of lines) {
+    const header = line.match(FAILURE_BLOCK);
+    if (header) blocks.push({ title: header[1].trim(), body: '' });
+    else if (blocks.length) blocks.at(-1).body += `${line}\n`;
+  }
+  return blocks.length
+    ? jestTimeoutFiles(lines, blocks, options)
+    : vitestTimeoutFiles(lines, options);
 }
 
 export function planSteps({
@@ -161,21 +246,26 @@ export function planSteps({
   );
   const steps = formatAndLintSteps(files, workspaces, base, checks);
 
-  if (full) {
-    steps.push({ name: 'tipos', command: checks.typesFull });
-  } else if (files.length) {
+  const types = full ? checks.typesFull : checks.types;
+  if (full || files.length) {
     // El type-check incremental corre en cada vuelta con cambios, también si no
     // pertenecen a los paquetes: un cambio de configuración o de tooling puede
     // romper los tipos.
-    steps.push({ name: 'tipos', command: checks.types });
+    steps.push(
+      types
+        ? { name: 'tipos', command: types }
+        : {
+            name: 'tipos',
+            skip: `el proyecto no declara checks.${
+              full ? 'typesFull' : 'types'
+            }`,
+          },
+    );
   }
 
   const tooling = relatedToolingTests(files, exists);
   if (full) {
-    steps.push({
-      name: 'pruebas-tooling',
-      command: 'node --test "scripts/**/*.test.mjs"',
-    });
+    steps.push({ name: 'pruebas-tooling', command: TOOLING_ALL });
   } else if (tooling.length) {
     steps.push({
       name: 'pruebas-tooling',
@@ -183,7 +273,11 @@ export function planSteps({
     });
   }
 
-  const code = inPackages.filter(file => LINTABLE.test(file));
+  // El tooling de `scripts/` ya lo prueba `node --test`: en un paquete único no se
+  // entrega al runner del proyecto.
+  const code = inPackages.filter(
+    file => LINTABLE.test(file) && !TOOLING.test(file),
+  );
   if (code.length) {
     steps.push({
       name: 'pruebas',
@@ -213,7 +307,18 @@ export function runSteps(steps, run) {
     results.push({ name, command, code, seconds, output });
     return { code, output };
   };
-  for (const { name, command, retry } of steps) {
+  for (const { name, command, retry, skip } of steps) {
+    if (skip) {
+      results.push({
+        name,
+        command: null,
+        code: 0,
+        seconds: 0,
+        output: '',
+        skipped: skip,
+      });
+      continue;
+    }
     let { code, output } = execute(name, command);
     const retryCommand = code !== 0 && retry ? retry(output) : null;
     if (retryCommand) {
@@ -225,10 +330,11 @@ export function runSteps(steps, run) {
 }
 
 export function formatVerdict(mode, { ok, failed, results, unsafe = [] }) {
-  const lines = results.map(({ name, code, seconds }) => {
+  const lines = results.map(({ name, code, seconds, skipped }) => {
+    if (skipped) return `– ${name} omitido: ${skipped}`;
     const line = `${code === 0 ? '✔' : '✖'} ${name} (${seconds} s)`;
     return name.endsWith(':reintento')
-      ? `${line} — reintento único de las pruebas cortadas por timeout de Jest`
+      ? `${line} — reintento único de las pruebas cortadas por timeout`
       : line;
   });
   if (!results.length && ok) lines.push('Sin archivos que comprobar.');
@@ -430,6 +536,10 @@ function main() {
   const config = loadConfig(cwd);
   const { checks } = config;
   if (mode === 'format') {
+    if (!checks.format) {
+      console.log('Formato omitido: el proyecto no declara checks.format.');
+      return 0;
+    }
     return runFormat(cwd, values.base ?? 'HEAD', files, checks);
   }
 
@@ -437,11 +547,10 @@ function main() {
   // rama se separó de su rama de entorno.
   let base = values.base ?? 'HEAD';
   if (mode === 'full') {
-    base = git(cwd, [
-      'merge-base',
-      'HEAD',
-      values.base ?? config.baseRef,
-    ]).trim();
+    const ref = values.base ?? config.baseRef;
+    const problem = baseRefProblem(cwd, ref);
+    if (problem) throw new Error(problem);
+    base = git(cwd, ['merge-base', 'HEAD', ref]).trim();
   }
   const { ok } = runCheck({
     mode,
