@@ -63,6 +63,19 @@ export function getLanguageLinks(pathname: string): LanguageLink[] {
   }));
 }
 
+export type HreflangLink = { hreflang: string; href: string };
+
+// es y x-default apuntan a la ruta sin prefijo; en, a la misma ruta con /en
+export function getHreflangLinks(route: string, siteBase: string): HreflangLink[] {
+  const esHref = `${siteBase}${useTranslatedPath(defaultLang)(route)}`;
+  const enHref = `${siteBase}${useTranslatedPath('en')(route)}`;
+  return [
+    { hreflang: 'es', href: esHref },
+    { hreflang: 'en', href: enHref },
+    { hreflang: 'x-default', href: esHref },
+  ];
+}
+
 export function getRouteFromUrl(url: URL): string {
   const pathname = url.pathname;
   const parts = pathname.split('/');

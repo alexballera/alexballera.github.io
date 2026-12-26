@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { defaultLang, languages, ui } from '../src/i18n/ui';
 import { describe, expect, it } from 'vitest';
 import {
+  getHreflangLinks,
   getLanguageLinks,
   getLangFromUrl,
   getRouteFromUrl,
@@ -171,6 +173,46 @@ describe('i18n utils', () => {
       expect(isUrlInLang('/es/about-me', 'es')).toBe(false);
       expect(isUrlInLang('/es/', 'es')).toBe(false);
       expect(isUrlInLang('/es/blog/posts/mi-post', 'es')).toBe(false);
+    });
+  });
+
+  describe('hreflang, canonical y sitemap', () => {
+    const base = 'https://alexballera.com';
+    const hrefDe = (links: { hreflang: string; href: string }[], h: string) =>
+      links.find((l) => l.hreflang === h)?.href;
+
+    it('es y x-default apuntan a la URL sin /es y en a /en/...', () => {
+      const links = getHreflangLinks('/about-me', base);
+      expect(hrefDe(links, 'es')).toBe(`${base}/about-me`);
+      expect(hrefDe(links, 'x-default')).toBe(`${base}/about-me`);
+      expect(hrefDe(links, 'en')).toBe(`${base}/en/about-me`);
+    });
+
+    it('la raíz usa / para es y /en/ para en', () => {
+      const links = getHreflangLinks('/', base);
+      expect(hrefDe(links, 'es')).toBe(`${base}/`);
+      expect(hrefDe(links, 'x-default')).toBe(`${base}/`);
+      expect(hrefDe(links, 'en')).toBe(`${base}/en/`);
+    });
+
+    it('devuelve exactamente es, en y x-default y ningún href contiene /es/', () => {
+      const links = getHreflangLinks('/blog/posts/', base);
+      expect(links.map((l) => l.hreflang).sort()).toEqual(['en', 'es', 'x-default']);
+      for (const l of links) expect(l.href).not.toMatch(/\/es(\/|$)/);
+    });
+
+    const leer = (ruta: string) => readFileSync(new URL(`../${ruta}`, import.meta.url), 'utf8');
+
+    it('Layout.astro usa el helper y no construye /es con prefijo fijo', () => {
+      const layout = leer('src/layouts/Layout.astro');
+      expect(layout).toContain('getHreflangLinks');
+      expect(layout).not.toMatch(/\/es\$\{|\/es\//);
+    });
+
+    it('rss.xml.js y astro.config.mjs no construyen /es con prefijo fijo', () => {
+      for (const ruta of ['src/pages/rss.xml.js', 'astro.config.mjs']) {
+        expect(leer(ruta), ruta).not.toMatch(/['"`]\/es(\/|\$\{|['"`])/);
+      }
     });
   });
 
