@@ -43,6 +43,11 @@ export function isUrlInLang(url: string, lang: keyof typeof ui): boolean {
   return lang === defaultLang;
 }
 
+// Pathname sin barra final para comparar con `existingRoutes` ('/' se conserva)
+export function normalizarRuta(ruta: string): string {
+  return ruta.length > 1 ? ruta.replace(/\/$/, '') : ruta;
+}
+
 export type LanguageLink = {
   code: keyof typeof languages;
   name: string;
@@ -51,29 +56,40 @@ export type LanguageLink = {
 };
 
 // Un enlace por idioma para la ruta actual, en el orden de `languages`
-export function getLanguageLinks(pathname: string): LanguageLink[] {
+// `existingRoutes`: pathnames completos que se generan (p. ej. '/about-me', '/en/about-me'); sin él no se filtra.
+// Si la traducción no existe, el enlace va a la portada de ese idioma ('/' o '/en/').
+export function getLanguageLinks(pathname: string, existingRoutes?: Set<string>): LanguageLink[] {
   const url = new URL(pathname, 'https://example.com');
   const route = getRouteFromUrl(url);
   const current = getLangFromUrl(url);
-  return (Object.keys(languages) as (keyof typeof languages)[]).map((code) => ({
-    code,
-    name: languages[code],
-    href: useTranslatedPath(code)(route),
-    active: code === current,
-  }));
+  return (Object.keys(languages) as (keyof typeof languages)[]).map((code) => {
+    const candidata = useTranslatedPath(code)(route);
+    const existe = !existingRoutes || existingRoutes.has(normalizarRuta(candidata));
+    return {
+      code,
+      name: languages[code],
+      href: existe ? candidata : useTranslatedPath(code)('/'),
+      active: code === current,
+    };
+  });
 }
 
 export type HreflangLink = { hreflang: string; href: string };
 
-// es y x-default apuntan a la ruta sin prefijo; en, a la misma ruta con /en
-export function getHreflangLinks(route: string, siteBase: string): HreflangLink[] {
-  const esHref = `${siteBase}${useTranslatedPath(defaultLang)(route)}`;
-  const enHref = `${siteBase}${useTranslatedPath('en')(route)}`;
-  return [
-    { hreflang: 'es', href: esHref },
-    { hreflang: 'en', href: enHref },
-    { hreflang: 'x-default', href: esHref },
-  ];
+// es y x-default apuntan a la ruta sin prefijo; en, a la misma ruta con /en.
+// Con `existingRoutes`, se omite cada hreflang cuya página no existe; x-default sigue al español,
+// así que también se omite si no existe la versión en español.
+export function getHreflangLinks(route: string, siteBase: string, existingRoutes?: Set<string>): HreflangLink[] {
+  const esPath = useTranslatedPath(defaultLang)(route);
+  const enPath = useTranslatedPath('en')(route);
+  const existe = (ruta: string) => !existingRoutes || existingRoutes.has(normalizarRuta(ruta));
+  const esHref = `${siteBase}${esPath}`;
+  const enHref = `${siteBase}${enPath}`;
+  const links: HreflangLink[] = [];
+  if (existe(esPath)) links.push({ hreflang: 'es', href: esHref });
+  if (existe(enPath)) links.push({ hreflang: 'en', href: enHref });
+  if (existe(esPath)) links.push({ hreflang: 'x-default', href: esHref });
+  return links;
 }
 
 export function getRouteFromUrl(url: URL): string {

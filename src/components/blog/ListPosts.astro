@@ -1,11 +1,20 @@
 ---
 import BlogPost from "./BlogPost.astro";
 import Heading from "../ui/Heading.astro";
-import { getLangFromUrl, isUrlInLang, useTranslatedPath, useTranslations } from "../../i18n/utils";
+import { getLangFromUrl, isUrlInLang, normalizarRuta, useTranslatedPath, useTranslations } from "../../i18n/utils";
+import { getExistingRoutes } from "../../i18n/routes";
 
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 const translatePath = useTranslatedPath(lang);
+
+// Destino de "ver todos": la primera página que existe en este idioma y no es la actual
+const existingRoutes = getExistingRoutes(Astro.url.pathname);
+const paginaActual = normalizarRuta(Astro.url.pathname);
+const verTodos = ["/blog/posts/", "/blog/"].find((ruta) => {
+  const destino = normalizarRuta(translatePath(ruta));
+  return destino !== paginaActual && existingRoutes.has(destino);
+});
 
 // Prop to determine whether to exclude the latest post or a specific post
 export interface Props {
@@ -70,10 +79,10 @@ if (!all) {
       />
     ))}
   </div>
-  {!all && (
+  {!all && verTodos && (
     <div id="morePosts" class="w-full flex justify-center text-center my-12">
       <a
-        href={translatePath("/blog/posts/")}
+        href={translatePath(verTodos)}
         class="font-bold cursor-pointer text-mint-400 dark:text-mint-100 hover:text-mint-500 dark:hover:text-mint-300 transition-all"
       >
         {t("blog.allPosts")}

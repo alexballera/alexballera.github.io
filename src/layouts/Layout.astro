@@ -4,11 +4,13 @@ import Header from "../components/layout/Header.astro";
 import Footer from "../components/layout/Footer.astro";
 import  SpeedInsights  from "@vercel/speed-insights/astro"
 import { getLangFromUrl, useTranslations, getRouteFromUrl, getHreflangLinks } from "../i18n/utils";
+import { getExistingRoutes } from "../i18n/routes";
 import defaultImage from '../assets/images/imagedefault.webp';
 
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 const route = getRouteFromUrl(Astro.url); // ruta sin prefijo de idioma para construir hreflang
+const existingRoutes = getExistingRoutes(Astro.url.pathname); // hreflang solo a páginas que existen
 
 const {
   pageTitle = t('site.title'),
@@ -58,7 +60,7 @@ const twitterimage = `${siteUrl}${ogimage.url}`;
     <meta name="robots" content="index, follow" />
   <link rel="canonical" href={`${siteBase}${Astro.url.pathname}`}> 
   <!-- Alternate language versions (hreflang) -->
-  {getHreflangLinks(route, siteBase).map(({ hreflang, href }) => (
+  {getHreflangLinks(route, siteBase, existingRoutes).map(({ hreflang, href }) => (
     <link rel="alternate" href={href} hreflang={hreflang} />
   ))}
     <!-- Open Graph / Facebook -->

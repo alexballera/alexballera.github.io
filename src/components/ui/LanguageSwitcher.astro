@@ -1,8 +1,10 @@
 ---
 import { getLangFromUrl, getLanguageLinks } from "../../i18n/utils";
+import { getExistingRoutes } from "../../i18n/routes";
 import Icon from "./Icon.astro";
 
 const lang = getLangFromUrl(Astro.url);
+const existingRoutes = getExistingRoutes(Astro.url.pathname);
 ---
 
 <div class="relative group">
@@ -26,7 +28,7 @@ const lang = getLangFromUrl(Astro.url);
     class="absolute top-full right-0 mt-2 py-2 bg-white dark:bg-zinc-900 rounded-lg shadow-lg border border-neutral-200 dark:border-zinc-700 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 min-w-[120px] z-50"
     id="language-menu"
   >
-    {getLanguageLinks(Astro.url.pathname).map(({ href, name, active }) => (
+    {getLanguageLinks(Astro.url.pathname, existingRoutes).map(({ href, name, active }) => (
       <a
         href={href}
         class={`block px-4 py-2 text-sm hover:bg-mint-50 dark:hover:bg-mint-900/20 transition-colors ${

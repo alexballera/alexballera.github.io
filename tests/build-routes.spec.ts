@@ -268,6 +268,82 @@ describe('Build real: español en la raíz', () => {
     });
   });
 
+  describe('Página sin equivalente', () => {
+    const destinosSelector = (...partes: string[]): Record<string, string> => {
+      const bloque = /id="language-menu"[^>]*>([\s\S]*?)<\/div>/.exec(html(...partes));
+      expect(bloque).not.toBeNull();
+      return Object.fromEntries(
+        [...(bloque?.[1] ?? '').matchAll(/<a\s[^>]*?href=["']([^"']*)["'][^>]*>([\s\S]*?)<\/a>/g)].map((m) => [
+          m[2]
+            .replace(/<[^>]*>/g, '')
+            .replace(/\s+/g, ' ')
+            .trim(),
+          sinBarraFinal(m[1]),
+        ])
+      );
+    };
+    const hreflangsDe = (...partes: string[]): string[] =>
+      etiquetasLink(html(...partes))
+        .filter((l) => l.rel === 'alternate' && l.hreflang)
+        .map((l) => l.hreflang);
+
+    it('/blog/posts/primer-post/ enlaza English a /en y no emite hreflang en', () => {
+      expect(existe('blog', 'posts', 'primer-post')).toBe(true);
+      expect(destinosSelector('blog', 'posts', 'primer-post').English).toBe('/en');
+      const idiomas = hreflangsDe('blog', 'posts', 'primer-post');
+      expect(idiomas).not.toContain('en');
+      expect(idiomas).toContain('es');
+    });
+
+    it('/en/blog/posts/first-post/ enlaza Español a / y no emite hreflang es ni x-default', () => {
+      // x-default apuntaría a la versión en español, que no existe: se omite.
+      expect(existe('en', 'blog', 'posts', 'first-post')).toBe(true);
+      expect(destinosSelector('en', 'blog', 'posts', 'first-post').Español).toBe('/');
+      const idiomas = hreflangsDe('en', 'blog', 'posts', 'first-post');
+      expect(idiomas).not.toContain('es');
+      expect(idiomas).not.toContain('x-default');
+      expect(idiomas).toContain('en');
+    });
+
+    it('/blog/posts/ enlaza English a /en (no existe /en/blog/posts/)', () => {
+      expect(destinosSelector('blog', 'posts').English).toBe('/en');
+    });
+
+    it('/about-me y /en/about-me siguen enlazándose entre sí y emiten los tres hreflang', () => {
+      expect(destinosSelector('about-me').English).toBe('/en/about-me');
+      expect(destinosSelector('en', 'about-me').Español).toBe('/about-me');
+      for (const ruta of [['about-me'], ['en', 'about-me']]) {
+        expect(hreflangsDe(...ruta).sort()).toEqual(['en', 'es', 'x-default']);
+      }
+    });
+
+    it('todos los href internos de las páginas revisadas existen en el build', () => {
+      const paginas = [
+        ['blog', 'posts'],
+        ['blog', 'posts', 'primer-post'],
+        ['en', 'blog', 'posts', 'first-post'],
+        ['about-me'],
+        ['en', 'about-me'],
+        [],
+        ['en'],
+      ];
+      const rotos: string[] = [];
+      for (const partes of paginas) {
+        for (const href of enlacesA(html(...partes))) {
+          if (!href.startsWith('/') || href.startsWith('//')) continue;
+          const ruta = href.split(/[?#]/)[0];
+          if (ruta === '') continue;
+          const relativa = ruta.replace(/^\//, '');
+          const ok = /\.[a-z0-9]+$/i.test(ruta)
+            ? existsSync(join(outDir, relativa))
+            : existsSync(join(outDir, relativa, 'index.html'));
+          if (!ok) rotos.push(`/${partes.join('/')} -> ${href}`);
+        }
+      }
+      expect(rotos).toEqual([]);
+    });
+  });
+
   describe('Ruta antigua', () => {
     it('la salida no tiene carpeta es/', () => {
       expect(existsSync(join(outDir, 'es'))).toBe(false);

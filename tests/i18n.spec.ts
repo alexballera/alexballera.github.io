@@ -216,6 +216,83 @@ describe('i18n utils', () => {
     });
   });
 
+  describe('Página sin equivalente (existingRoutes)', () => {
+    const base = 'https://alexballera.com';
+    // Conjunto de pathnames completos generados; la barra final no es significativa.
+    const existentes = new Set([
+      '/',
+      '/en',
+      '/about-me',
+      '/en/about-me',
+      '/blog/posts/primer-post',
+      '/en/blog/posts/first-post',
+    ]);
+    const hrefsSelector = (pathname: string) =>
+      Object.fromEntries(getLanguageLinks(pathname, existentes).map((l) => [l.code, l.href]));
+    const hreflangs = (route: string) =>
+      Object.fromEntries(getHreflangLinks(route, base, existentes).map((l) => [l.hreflang, l.href]));
+
+    it('selector: con traducción enlaza a la ruta equivalente', () => {
+      expect(hrefsSelector('/about-me')).toEqual({ es: '/about-me', en: '/en/about-me' });
+      expect(hrefsSelector('/en/about-me')).toEqual({ es: '/about-me', en: '/en/about-me' });
+    });
+
+    it('selector: sin traducción al inglés enlaza a /en/', () => {
+      const h = hrefsSelector('/blog/posts/primer-post/');
+      expect(h.en).toBe('/en/');
+      expect(h.es).toBe('/blog/posts/primer-post/');
+    });
+
+    it('selector: sin traducción al español enlaza a /', () => {
+      const h = hrefsSelector('/en/blog/posts/first-post/');
+      expect(h.es).toBe('/');
+      expect(h.en).toBe('/en/blog/posts/first-post/');
+    });
+
+    it('selector: /blog/posts/ sin par en inglés enlaza a /en/', () => {
+      expect(hrefsSelector('/blog/posts/').en).toBe('/en/');
+    });
+
+    it('selector: ningún href apunta a una ruta fuera del conjunto', () => {
+      for (const p of ['/', '/en/', '/about-me', '/blog/posts/primer-post/', '/en/blog/posts/first-post/']) {
+        for (const l of getLanguageLinks(p, existentes)) {
+          const ruta = l.href.length > 1 ? l.href.replace(/\/$/, '') : l.href;
+          expect(existentes.has(ruta), `${p} -> ${l.href}`).toBe(true);
+        }
+      }
+    });
+
+    it('hreflang: con traducción emite es, en y x-default', () => {
+      expect(hreflangs('/about-me')).toEqual({
+        es: `${base}/about-me`,
+        en: `${base}/en/about-me`,
+        'x-default': `${base}/about-me`,
+      });
+    });
+
+    it('hreflang: sin traducción al inglés omite en y conserva es y x-default', () => {
+      expect(hreflangs('/blog/posts/primer-post/')).toEqual({
+        es: `${base}/blog/posts/primer-post/`,
+        'x-default': `${base}/blog/posts/primer-post/`,
+      });
+    });
+
+    it('hreflang: sin versión en español omite es y x-default y conserva en', () => {
+      expect(hreflangs('/blog/posts/first-post/')).toEqual({ en: `${base}/en/blog/posts/first-post/` });
+    });
+
+    it('sin el conjunto conserva el comportamiento anterior', () => {
+      expect(getLanguageLinks('/blog/posts/primer-post/').find((l) => l.code === 'en')?.href).toBe(
+        '/en/blog/posts/primer-post/'
+      );
+      expect(getHreflangLinks('/blog/posts/primer-post/', base).map((l) => l.hreflang)).toEqual([
+        'es',
+        'en',
+        'x-default',
+      ]);
+    });
+  });
+
   it('all string keys exist in both locales (basic parity)', () => {
     const esKeys = Object.entries(ui.es)
       .filter(([, v]) => typeof v === 'string')

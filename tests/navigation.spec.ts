@@ -36,7 +36,7 @@ describe('Selector de idioma: LanguageSwitcher.astro', () => {
   it('importa y usa getLanguageLinks', () => {
     const f = fuente();
     expect(f).toMatch(/import\s*\{[^}]*\bgetLanguageLinks\b[^}]*\}\s*from\s*['"][^'"]*i18n\/utils['"]/);
-    expect(f).toMatch(/getLanguageLinks\(\s*Astro\.url\.pathname\s*\)/);
+    expect(f).toMatch(/getLanguageLinks\(\s*Astro\.url\.pathname\s*(,|\))/);
   });
 });
 
