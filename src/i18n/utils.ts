@@ -1,4 +1,4 @@
-import { defaultLang, ui } from './ui';
+import { defaultLang, languages, ui } from './ui';
 import type { TranslationKey } from './ui';
 // Flag de desarrollo sin depender de tipos de import.meta; `process` no existe en el navegador
 const nodeEnv = globalThis.process?.env;
@@ -41,6 +41,26 @@ export function isUrlInLang(url: string, lang: keyof typeof ui): boolean {
   if (first === defaultLang) return false;
   if (Object.prototype.hasOwnProperty.call(ui, first)) return first === lang;
   return lang === defaultLang;
+}
+
+export type LanguageLink = {
+  code: keyof typeof languages;
+  name: string;
+  href: string;
+  active: boolean;
+};
+
+// Un enlace por idioma para la ruta actual, en el orden de `languages`
+export function getLanguageLinks(pathname: string): LanguageLink[] {
+  const url = new URL(pathname, 'https://example.com');
+  const route = getRouteFromUrl(url);
+  const current = getLangFromUrl(url);
+  return (Object.keys(languages) as (keyof typeof languages)[]).map((code) => ({
+    code,
+    name: languages[code],
+    href: useTranslatedPath(code)(route),
+    active: code === current,
+  }));
 }
 
 export function getRouteFromUrl(url: URL): string {

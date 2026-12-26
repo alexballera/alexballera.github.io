@@ -1,6 +1,7 @@
-import { defaultLang, ui } from '../src/i18n/ui';
+import { defaultLang, languages, ui } from '../src/i18n/ui';
 import { describe, expect, it } from 'vitest';
 import {
+  getLanguageLinks,
   getLangFromUrl,
   getRouteFromUrl,
   isUrlInLang,
@@ -83,6 +84,55 @@ describe('i18n utils', () => {
     });
   });
 
+  describe('Selector de idioma: getLanguageLinks', () => {
+    const hrefs = (pathname: string) => Object.fromEntries(getLanguageLinks(pathname).map((l) => [l.code, l.href]));
+
+    it('devuelve un enlace por idioma con su nombre', () => {
+      const links = getLanguageLinks('/about-me');
+      expect(links.map((l) => l.code)).toEqual(Object.keys(languages));
+      expect(links.map((l) => l.name)).toEqual(Object.values(languages));
+    });
+
+    it('desde /about-me español enlaza a /about-me e inglés a /en/about-me', () => {
+      expect(hrefs('/about-me')).toEqual({ es: '/about-me', en: '/en/about-me' });
+    });
+
+    it('desde /en/about-me el español enlaza a /about-me e inglés a /en/about-me', () => {
+      expect(hrefs('/en/about-me')).toEqual({ es: '/about-me', en: '/en/about-me' });
+    });
+
+    it('desde la raíz / el español enlaza a / e inglés a /en/', () => {
+      expect(hrefs('/')).toEqual({ es: '/', en: '/en/' });
+    });
+
+    it('desde /en/ y /en el español enlaza a /', () => {
+      expect(hrefs('/en/')).toEqual({ es: '/', en: '/en/' });
+      expect(hrefs('/en')).toEqual({ es: '/', en: '/en/' });
+    });
+
+    it('conserva rutas anidadas con barra final', () => {
+      expect(hrefs('/blog/posts/')).toEqual({ es: '/blog/posts/', en: '/en/blog/posts/' });
+      expect(hrefs('/en/blog/posts/')).toEqual({ es: '/blog/posts/', en: '/en/blog/posts/' });
+    });
+
+    it('marca como activo solo el idioma de la URL actual', () => {
+      const activos = (p: string) =>
+        getLanguageLinks(p)
+          .filter((l) => l.active)
+          .map((l) => l.code);
+      expect(activos('/about-me')).toEqual(['es']);
+      expect(activos('/')).toEqual(['es']);
+      expect(activos('/en/about-me')).toEqual(['en']);
+      expect(activos('/en')).toEqual(['en']);
+    });
+
+    it('ningún enlace empieza por /es', () => {
+      for (const p of ['/', '/about-me', '/en/', '/en/about-me']) {
+        for (const l of getLanguageLinks(p)) expect(l.href.startsWith('/es')).toBe(false);
+      }
+    });
+  });
+
   describe('isUrlInLang', () => {
     it('las URLs sin prefijo cuentan como español', () => {
       expect(isUrlInLang('/', 'es')).toBe(true);
@@ -125,13 +175,17 @@ describe('i18n utils', () => {
   });
 
   it('all string keys exist in both locales (basic parity)', () => {
-    const esKeys = Object.entries(ui.es).filter(([, v]) => typeof v === 'string').map(([k]) => k);
-    const enKeys = Object.entries(ui.en).filter(([, v]) => typeof v === 'string').map(([k]) => k);
+    const esKeys = Object.entries(ui.es)
+      .filter(([, v]) => typeof v === 'string')
+      .map(([k]) => k);
+    const enKeys = Object.entries(ui.en)
+      .filter(([, v]) => typeof v === 'string')
+      .map(([k]) => k);
 
     // Keys missing in EN
-    const missingInEn = esKeys.filter(k => !enKeys.includes(k));
+    const missingInEn = esKeys.filter((k) => !enKeys.includes(k));
     // Keys missing in ES
-    const missingInEs = enKeys.filter(k => !esKeys.includes(k));
+    const missingInEs = enKeys.filter((k) => !esKeys.includes(k));
 
     expect(missingInEn).toEqual([]);
     expect(missingInEs).toEqual([]);
