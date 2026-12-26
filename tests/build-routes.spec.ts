@@ -225,6 +225,28 @@ describe('Build real: español en la raíz', () => {
     });
   });
 
+  describe('Selector de idioma accesible', () => {
+    const botonDe = (...partes: string[]): string => {
+      const m = /<button\b[^>]*\bid="language-switcher"[^>]*>/.exec(html(...partes));
+      expect(m, 'no hay <button id="language-switcher">').not.toBeNull();
+      return m?.[0] ?? '';
+    };
+
+    it('en / el botón tiene aria-label traducido, aria-haspopup y aria-expanded="false"', () => {
+      const boton = botonDe();
+      expect(boton).toContain('aria-label="Cambiar idioma"');
+      expect(boton).toMatch(/aria-haspopup="(true|menu)"/);
+      expect(boton).toContain('aria-expanded="false"');
+    });
+
+    it('en /en/ el botón tiene aria-label "Switch language"', () => {
+      const boton = botonDe('en');
+      expect(boton).toContain('aria-label="Switch language"');
+      expect(boton).toMatch(/aria-haspopup="(true|menu)"/);
+      expect(boton).toContain('aria-expanded="false"');
+    });
+  });
+
   describe('Metadatos', () => {
     // Falla si el href falta o está vacío.
     const rutaDe = (href: string | undefined): string => {

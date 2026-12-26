@@ -1,9 +1,10 @@
 ---
-import { getLangFromUrl, getLanguageLinks } from "../../i18n/utils";
+import { getLangFromUrl, getLanguageLinks, useTranslations } from "../../i18n/utils";
 import { getExistingRoutes } from "../../i18n/routes";
 import Icon from "./Icon.astro";
 
 const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
 const existingRoutes = getExistingRoutes(Astro.url.pathname);
 ---
 
@@ -11,7 +12,9 @@ const existingRoutes = getExistingRoutes(Astro.url.pathname);
   <button
     class="p-2 rounded-lg hover:bg-white/10 dark:hover:bg-white/10 transition-all duration-300 flex items-center gap-2"
     id="language-switcher"
-    aria-label="Language Switcher"
+    aria-label={t("lang.switch")}
+    aria-haspopup="true"
+    aria-expanded="false"
   >
     <Icon
       name="globe"
@@ -48,21 +51,39 @@ const existingRoutes = getExistingRoutes(Astro.url.pathname);
     const menu = document.getElementById("language-menu");
 
     if (switcher && menu) {
+      const estaAbierto = () => menu.classList.contains("visible");
+
+      const setAbierto = (abierto: boolean) => {
+        if (abierto) {
+          menu.classList.remove("opacity-0", "invisible");
+          menu.classList.add("opacity-100", "visible");
+          switcher.setAttribute("aria-expanded", "true");
+        } else {
+          menu.classList.add("opacity-0", "invisible");
+          menu.classList.remove("opacity-100", "visible");
+          switcher.setAttribute("aria-expanded", "false");
+        }
+      };
+
       // Close menu when clicking outside
       document.addEventListener("click", (e) => {
         if (!switcher.contains(e.target as Node) && !menu.contains(e.target as Node)) {
-          menu.classList.add("opacity-0", "invisible");
-          menu.classList.remove("opacity-100", "visible");
+          setAbierto(false);
         }
       });
 
       // Toggle menu on click
       switcher.addEventListener("click", (e) => {
         e.stopPropagation();
-        menu.classList.toggle("opacity-0");
-        menu.classList.toggle("invisible");
-        menu.classList.toggle("opacity-100");
-        menu.classList.toggle("visible");
+        setAbierto(!estaAbierto());
+      });
+
+      // Close menu with Escape and return focus to the trigger
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && estaAbierto()) {
+          setAbierto(false);
+          switcher.focus();
+        }
       });
     }
   });

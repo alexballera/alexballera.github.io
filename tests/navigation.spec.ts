@@ -40,6 +40,27 @@ describe('Selector de idioma: LanguageSwitcher.astro', () => {
   });
 });
 
+describe('Selector de idioma accesible: script de LanguageSwitcher.astro', () => {
+  const fuente = () => leer('src', 'components', 'ui', 'LanguageSwitcher.astro');
+  const script = () => /<script[^>]*>([\s\S]*?)<\/script>/.exec(fuente())?.[1] ?? '';
+
+  it('el disparador sigue siendo un <button> (Enter y Espacio lo abren)', () => {
+    expect(fuente()).toMatch(/<button\b[^>]*\bid="language-switcher"/);
+  });
+
+  it('el script actualiza aria-expanded con setAttribute al abrir y cerrar', () => {
+    const s = script();
+    expect(s).toMatch(/setAttribute\(\s*["']aria-expanded["']\s*,\s*["']true["']/);
+    expect(s).toMatch(/setAttribute\(\s*["']aria-expanded["']\s*,\s*["']false["']/);
+  });
+
+  it('el script maneja la tecla Escape para cerrar el menú', () => {
+    const s = script();
+    expect(s).toMatch(/addEventListener\(\s*["']keydown["']/);
+    expect(s).toMatch(/["']Escape["']/);
+  });
+});
+
 describe('Portada: HeroIndex.astro', () => {
   it('sigue usando useTranslatedPath y no arma prefijo manual', () => {
     const f = leer('src', 'components', 'portfolio', 'HeroIndex.astro');
