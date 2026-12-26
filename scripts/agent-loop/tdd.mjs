@@ -18,6 +18,7 @@ import {
   isSafePath,
   readWorkspaces,
   runSteps,
+  shellArgs,
   shellRun,
   TOOLING_TEST,
 } from './check.mjs';
@@ -142,8 +143,8 @@ export function testCommands(files, testCommand) {
   const tooling = files.filter(file => TOOLING_TEST.test(file));
   const other = files.filter(file => !TOOLING_TEST.test(file));
   return [
-    ...(tooling.length ? [`node --test ${tooling.join(' ')}`] : []),
-    ...(other.length ? [`${testCommand} ${other.join(' ')}`] : []),
+    ...(tooling.length ? [`node --test ${shellArgs(tooling)}`] : []),
+    ...(other.length ? [`${testCommand} ${shellArgs(other)}`] : []),
   ];
 }
 

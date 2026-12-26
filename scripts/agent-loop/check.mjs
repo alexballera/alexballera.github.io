@@ -16,8 +16,12 @@ import { loadConfig } from './config.mjs';
 import { baseRefProblem, git, gitList } from './exec.mjs';
 
 // Las rutas se interpolan en comandos de shell (yarn es un .cmd en Windows): solo
-// se aceptan caracteres sin significado para el shell.
-const SAFE_PATH = /^[\w@./-]+$/;
+// se aceptan caracteres sin significado para el shell, más `[` y `]` (rutas
+// dinámicas como `[tag].astro`), que `sh` expandiría como comodín y por eso
+// `shellArgs` entrecomilla. Entre comillas dobles no hay nada que interpretar: el
+// conjunto excluye `$`, comillas, acento grave, `\`, `%`, `!` y `^`.
+const SAFE_PATH = /^[\w@./[\]-]+$/;
+const GLOB_CHARS = /[[\]]/;
 const SAFE_REF = /^[\w./-]+$/;
 const LINTABLE = /\.[cm]?[jt]sx?$/;
 // El tooling del proyecto (`scripts/`) se prueba con `node --test`, en JavaScript
@@ -33,6 +37,14 @@ const SNAPSHOT_DIR = '.cache/agent-loop/base';
 
 export function isSafePath(file) {
   return SAFE_PATH.test(file);
+}
+
+// Une rutas ya validadas para un comando de shell; solo entrecomilla las que
+// llevan corchetes, para no cambiar los comandos existentes.
+export function shellArgs(files) {
+  return files
+    .map(file => (GLOB_CHARS.test(file) ? `"${file}"` : file))
+    .join(' ');
 }
 
 // Completa los marcadores de una plantilla de comando de la configuración.
@@ -84,7 +96,7 @@ export function formatAndLintSteps(files, workspaces, base, checks) {
           name: 'formato',
           command:
             `node scripts/agent-loop/check.mjs format --base ${base} ` +
-            files.join(' '),
+            shellArgs(files),
         }
       : {
           name: 'formato',
@@ -96,7 +108,7 @@ export function formatAndLintSteps(files, workspaces, base, checks) {
     if (lintable.length) {
       steps.push({
         name: 'lint',
-        command: fill(checks.lint, { files: lintable.join(' ') }),
+        command: fill(checks.lint, { files: shellArgs(lintable) }),
       });
     }
     return steps;
@@ -119,7 +131,7 @@ export function formatAndLintSteps(files, workspaces, base, checks) {
       name: `lint:${workspace.name}`,
       command: fill(checks.lint, {
         workspace: workspace.name,
-        files: lintable.join(' '),
+        files: shellArgs(lintable),
       }),
     });
   }
@@ -269,7 +281,7 @@ export function planSteps({
   } else if (tooling.length) {
     steps.push({
       name: 'pruebas-tooling',
-      command: `node --test ${tooling.join(' ')}`,
+      command: `node --test ${shellArgs(tooling)}`,
     });
   }
 
@@ -281,10 +293,10 @@ export function planSteps({
   if (code.length) {
     steps.push({
       name: 'pruebas',
-      command: fill(checks.testRelated, { files: code.join(' ') }),
+      command: fill(checks.testRelated, { files: shellArgs(code) }),
       retry: output => {
         const retryFiles = timeoutRetryFiles(output, { exists, workspaces });
-        return retryFiles && `${checks.test} ${retryFiles.join(' ')}`;
+        return retryFiles && `${checks.test} ${shellArgs(retryFiles)}`;
       },
     });
   }
@@ -449,7 +461,7 @@ export function readWorkspaces(cwd, checks, run = shellRun(cwd)) {
 
 function listDifferentWith(cwd, checks) {
   return files => {
-    const run = spawnSync(fill(checks.format, { files: files.join(' ') }), {
+    const run = spawnSync(fill(checks.format, { files: shellArgs(files) }), {
       cwd,
       shell: true,
       encoding: 'utf8',
@@ -508,7 +520,7 @@ function runFormat(cwd, base, files, checks) {
   if (!result.ok) {
     console.log(
       `Corrige con: ${fill(checks.formatFix, {
-        files: result.failing.join(' '),
+        files: shellArgs(result.failing),
       })}`,
     );
   }
