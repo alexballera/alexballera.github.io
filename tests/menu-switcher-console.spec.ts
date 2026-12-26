@@ -141,17 +141,25 @@ describe('LanguageSwitcher.astro: aria-expanded coherente con la apertura por ho
     expect(abrePorCss && !sincroniza, 'hover abre el menú con aria-expanded="false"').toBe(false);
   });
 
-  it('ejecutable: si el hover sigue abriendo por CSS, mouseenter/mouseleave actualizan aria-expanded', () => {
-    const abrePorCss = /group-hover:(visible|opacity-100)/.test(marcado);
-    const { switcher, menu, contenedor } = montarSwitcher();
-    if (!abrePorCss) {
-      // Solo JS abre el menú: el hover no debe dejar el menú visible sin aria-expanded
-      expect(menu.classes.has('visible')).toBe(false);
-      return;
-    }
+  it('ejecutable: mouseenter abre el menú con aria-expanded=true y mouseleave lo cierra', () => {
+    const { switcher, menu } = montarSwitcher();
+    const contenedor = switcher.parentElement as FakeElement;
     contenedor.dispatch('mouseenter');
     expect(switcher.getAttribute('aria-expanded')).toBe('true');
+    expect(menu.classes.has('visible')).toBe(true);
+    expect(menu.classes.has('invisible')).toBe(false);
     contenedor.dispatch('mouseleave');
     expect(switcher.getAttribute('aria-expanded')).toBe('false');
+    expect(menu.classes.has('visible')).toBe(false);
+  });
+
+  it('el foco por teclado (focusin) no abre el menú; un click posterior sí', () => {
+    const { switcher, menu, contenedor } = montarSwitcher();
+    contenedor.dispatch('focusin');
+    expect(switcher.getAttribute('aria-expanded')).toBe('false');
+    expect(menu.classes.has('visible')).toBe(false);
+    switcher.dispatch('click');
+    expect(switcher.getAttribute('aria-expanded')).toBe('true');
+    expect(menu.classes.has('visible')).toBe(true);
   });
 });

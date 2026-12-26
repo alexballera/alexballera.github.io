@@ -55,8 +55,6 @@ const existingRoutes = getExistingRoutes(Astro.url.pathname);
       const estaAbierto = () => menu.classList.contains("visible");
       // Puntero encima del selector: el menú lo abrió el hover
       let sobrePuntero = false;
-      // Foco devuelto por Escape: no debe reabrir el menú
-      let devolviendoFoco = false;
 
       const setAbierto = (abierto: boolean) => {
         if (abierto) {
@@ -70,7 +68,7 @@ const existingRoutes = getExistingRoutes(Astro.url.pathname);
         }
       };
 
-      // Apertura por hover y por foco dentro del contenedor (solo JS)
+      // Apertura solo por hover (el foco no abre el menú)
       contenedor.addEventListener("mouseenter", () => {
         sobrePuntero = true;
         setAbierto(true);
@@ -78,11 +76,6 @@ const existingRoutes = getExistingRoutes(Astro.url.pathname);
       contenedor.addEventListener("mouseleave", () => {
         sobrePuntero = false;
         setAbierto(false);
-      });
-      contenedor.addEventListener("focusin", (e) => {
-        if (!devolviendoFoco && !contenedor.contains(e.relatedTarget as Node)) {
-          setAbierto(true);
-        }
       });
       contenedor.addEventListener("focusout", (e) => {
         if (!sobrePuntero && !contenedor.contains(e.relatedTarget as Node)) {
@@ -107,9 +100,7 @@ const existingRoutes = getExistingRoutes(Astro.url.pathname);
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape" && estaAbierto()) {
           setAbierto(false);
-          devolviendoFoco = true;
           switcher.focus();
-          devolviendoFoco = false;
         }
       });
     }
