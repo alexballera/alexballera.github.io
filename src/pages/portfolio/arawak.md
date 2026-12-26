@@ -1,13 +1,13 @@
 ---
-layout:  /src/layouts/ProjectLayout.astro
+layout: /src/layouts/ProjectLayout.astro
 title: 'Arawak'
 pubDate: 2012-12-01
 description: 'Elaboración del plan de negocios y puesta en marcha de la Empresa Mixta Industria Tecnológica Arawak, S.A., dedicada a la transformación de productos de tecnología.'
-languages: ["Marketing", "Estrategia", "Finanzas", "Gerencia", "Emprendimiento"]
+languages: ['Marketing', 'Estrategia', 'Finanzas', 'Gerencia', 'Emprendimiento']
 image:
-  url: "arawak.webp"
-  alt: "Taller de ensamblaje de productos tecnológicos de Arawak."
---- 
+  url: 'arawak.webp'
+  alt: 'Taller de ensamblaje de productos tecnológicos de Arawak.'
+---
 
 **Industria Tecnológica Arawak, S.A.** fue un proyecto ejecutado en diciembre de 2012 que consistió en la elaboración del plan de negocios y puesta en marcha de una empresa mixta dedicada a la transformación de productos de tecnología, entre ellos regletas, UPS, reguladores y computadoras.
 

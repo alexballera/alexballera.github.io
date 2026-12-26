@@ -2,16 +2,13 @@
 layout: /src/layouts/MarkdownPostLayout.astro
 title: NeonMint Template Documentation
 author: Fernando López
-description: "NeonMint is a modern, minimalist template crafted for developers and digital creatives. Its dark-themed layout with mint green highlights delivers a sleek, elegant, and functional visual experience—perfect for portfolios, dashboards, or tech landing pages."
+description: 'NeonMint is a modern, minimalist template crafted for developers and digital creatives. Its dark-themed layout with mint green highlights delivers a sleek, elegant, and functional visual experience—perfect for portfolios, dashboards, or tech landing pages.'
 image:
-  url: "imagedefault.webp"
-  alt: "Template de desarrollo web moderno y minimalista con diseño oscuro y acentos verdes. Ideal para portfolios, dashboards y páginas de tecnología."
+  url: 'imagedefault.webp'
+  alt: 'Template de desarrollo web moderno y minimalista con diseño oscuro y acentos verdes. Ideal para portfolios, dashboards y páginas de tecnología.'
 pubDate: 2025-04-04
-tags:
-  [
-    "documentation", "portfolio", "web-development", "astro", "tailwindcss"
-  ]
-languages: ["astro", "javascript", "tailwind", "markdown"]
+tags: ['documentation', 'portfolio', 'web-development', 'astro', 'tailwindcss']
+languages: ['astro', 'javascript', 'tailwind', 'markdown']
 ---
 
 ## 🎯 Overview
@@ -108,16 +105,19 @@ languages: ["astro", "javascript", "tailwind", "markdown"]
 ## 🚀 Getting Started
 
 1. **📦 Installation**
+
    ```bash
    npm install
    ```
 
 2. **⚡ Development**
+
    ```bash
    npm run dev
    ```
 
 3. **🏗️ Build**
+
    ```bash
    npm run build
    ```
@@ -194,4 +194,3 @@ The site is configured for deployment on Vercel, but can be deployed to any stat
 ## 📄 License
 
 This project is licensed under the MIT License - see the LICENSE file for details.
-

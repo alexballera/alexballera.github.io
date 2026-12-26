@@ -3,12 +3,15 @@ import "../styles/global.css";
 import Header from "../components/layout/Header.astro";
 import Footer from "../components/layout/Footer.astro";
 import  SpeedInsights  from "@vercel/speed-insights/astro"
-import { getLangFromUrl, useTranslations, getRouteFromUrl } from "../i18n/utils";
+import { getLangFromUrl, useTranslations, getRouteFromUrl, getHreflangLinks } from "../i18n/utils";
+import { getExistingRoutes } from "../i18n/routes";
 import defaultImage from '../assets/images/imagedefault.webp';
+import { resolverImagen } from '../utils/images';
 
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 const route = getRouteFromUrl(Astro.url); // ruta sin prefijo de idioma para construir hreflang
+const existingRoutes = getExistingRoutes(Astro.url.pathname); // hreflang solo a páginas que existen
 
 const {
   pageTitle = t('site.title'),
@@ -31,7 +34,8 @@ const SEO = {
 };
 
 
-const twitterimage = `${siteUrl}${ogimage.url}`;
+const ogimageUrl = resolverImagen(ogimage.url);
+const twitterimage = `${siteUrl}${ogimageUrl}`;
 ---
 
 <html
@@ -58,13 +62,13 @@ const twitterimage = `${siteUrl}${ogimage.url}`;
     <meta name="robots" content="index, follow" />
   <link rel="canonical" href={`${siteBase}${Astro.url.pathname}`}> 
   <!-- Alternate language versions (hreflang) -->
-  <link rel="alternate" href={`${siteBase}/es${route === '/' ? '/' : route}`} hreflang="es" />
-  <link rel="alternate" href={`${siteBase}/en${route === '/' ? '/' : route}`} hreflang="en" />
-  <link rel="alternate" href={`${siteBase}/es${route === '/' ? '/' : route}`} hreflang="x-default" />
+  {getHreflangLinks(route, siteBase, existingRoutes).map(({ hreflang, href }) => (
+    <link rel="alternate" href={href} hreflang={hreflang} />
+  ))}
     <!-- Open Graph / Facebook -->
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content={ogimage.url} />
+    <meta property="og:image" content={ogimageUrl} />
     <meta property="og:image:alt" content={ogimage.alt} />
     <meta property="og:url" content={SEO.url} />
     <meta property="og:type" content="website" />

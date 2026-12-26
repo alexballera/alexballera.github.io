@@ -1,14 +1,14 @@
 ---
-layout: "../../../../layouts/MarkdownPostLayout.astro"
-title: "Introducción al Desarrollo Web"
+layout: '../../../layouts/MarkdownPostLayout.astro'
+title: 'Introducción al Desarrollo Web'
 pubDate: 2025-06-16
-description: "Aprende los conceptos básicos del desarrollo web y comienza tu viaje como desarrollador."
-author: "Alex Ballera"
+description: 'Aprende los conceptos básicos del desarrollo web y comienza tu viaje como desarrollador.'
+author: 'Alex Ballera'
 image:
-  url: "markdown.webp"
-  alt: "Markdown logo" 
-tags: ["webdev", "principiantes", "html", "css"]
-languages: ["HTML", "CSS"]
+  url: 'markdown.webp'
+  alt: 'Markdown logo'
+tags: ['webdev', 'principiantes', 'html', 'css']
+languages: ['HTML', 'CSS']
 ---
 
 # Introducción al Desarrollo Web
@@ -30,13 +30,13 @@ HTML proporciona la estructura básica de los sitios, que luego es mejorada y mo
 ```html
 <!DOCTYPE html>
 <html>
-<head>
+  <head>
     <title>Mi Primera Página Web</title>
-</head>
-<body>
+  </head>
+  <body>
     <h1>¡Hola, Mundo!</h1>
     <p>Esta es mi primera página web.</p>
-</body>
+  </body>
 </html>
 ```
 
@@ -46,18 +46,18 @@ CSS se utiliza para controlar la presentación visual de tus elementos HTML. Te 
 
 ```css
 body {
-    font-family: Arial, sans-serif;
-    margin: 0;
-    padding: 20px;
-    background-color: #f0f0f0;
+  font-family: Arial, sans-serif;
+  margin: 0;
+  padding: 20px;
+  background-color: #f0f0f0;
 }
 
 h1 {
-    color: #333;
+  color: #333;
 }
 
 p {
-    line-height: 1.6;
+  line-height: 1.6;
 }
 ```
 

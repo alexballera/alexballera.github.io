@@ -219,6 +219,12 @@ Reglas de los comandos:
   paquetes necesita su subcomando: `npm test` es válido; `npm` solo, no.
 - `allowedShell` y `environment.check` no son una barrera de seguridad: `node` puede
   ejecutar cualquier cosa. Evitan acciones por descuido; la garantía es la auditoría.
+- `{files}` se reemplaza por rutas relativas separadas por espacios. Solo se admiten
+  rutas con letras, dígitos, `_`, `@`, `.`, `/`, `-`, `[` y `]`; cualquier otro carácter
+  (espacios, `;`, `&`, `|`, `$`, comillas, acento grave, `*`, `?`, `%`, `!`, `^`, `\`)
+  rechaza la vuelta con «Rutas no admitidas». Las rutas con corchetes (rutas dinámicas
+  como `src/pages/blog/[slug].astro`) se pasan entre comillas dobles para que `sh` no
+  las expanda como comodín; el resto se pasa sin comillas, como antes.
 
 Ejemplo para un monorepo con npm y Jest: es lo que genera `sdd-loop-setup` para ese
 caso (la plantilla). `npm` no

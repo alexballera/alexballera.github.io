@@ -8,12 +8,13 @@ import NavArticle from "../components/layout/NavArticle.astro";
 import ListPosts from "../components/blog/ListPosts.astro";
 import NavigationArticles from "../components/layout/NavigationArticles.astro";
 import Share from "../components/ui/Share.astro";
-import { getLangFromUrl, useTranslations } from '../i18n/utils';
+import { getLangFromUrl, useTranslatedPath, useTranslations } from '../i18n/utils';
 import profileImage from '../assets/images/alexprofile.webp';
 import Heading from "../components/ui/Heading.astro";
 
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
+const translatePath = useTranslatedPath(lang);
 
 const { frontmatter } = Astro.props;
 
@@ -34,7 +35,7 @@ const getPostImage = () => {
 
 const postImage = getPostImage();
 
-const currentUrl = `${Astro.site}${Astro.url.pathname}`;
+const currentUrl = new URL(Astro.url.pathname, Astro.site).href;
 const tweetText = encodeURIComponent(
   `"${frontmatter.title}" - by ${frontmatter.author} | EFEELE`
 );
@@ -104,7 +105,7 @@ const tweetText = encodeURIComponent(
             <a
               id={frontmatter.title}
               class="leading-0 text-sm font-semibold items-center gap-3 text-blacktext dark:text-riptide-50"
-              href="/blog"
+              href={translatePath("/blog")}
             >{frontmatter.author}</a>
           </div>
           <Share currentUrl={currentUrl} tweetText={tweetText} />

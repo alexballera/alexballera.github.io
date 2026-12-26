@@ -1,48 +1,41 @@
 ---
-import { languages } from '../../i18n/ui';
-import { getLangFromUrl } from '../../i18n/utils';
-import Icon from './Icon.astro';
+import { getLangFromUrl, getLanguageLinks, useTranslations } from "../../i18n/utils";
+import { getExistingRoutes } from "../../i18n/routes";
+import Icon from "./Icon.astro";
 
 const lang = getLangFromUrl(Astro.url);
-const currentPath = Astro.url.pathname;
-
-// Remove language prefix from current path to get the base route
-const pathParts = currentPath.split('/');
-// Eliminar la parte vacía inicial y el código de idioma
-pathParts.splice(0, 2);
-const baseRoute = '/' + pathParts.join('/');
+const t = useTranslations(lang);
+const existingRoutes = getExistingRoutes(Astro.url.pathname);
 ---
 
-<div class="relative group">
-  <button 
-    class="p-2 rounded-lg hover:bg-white/10 dark:hover:bg-white/10 transition-all duration-300 flex items-center gap-2"
+<div class="relative">
+  <button
+    class="group p-2 rounded-lg hover:bg-white/10 dark:hover:bg-white/10 transition-all duration-300 flex items-center gap-2"
     id="language-switcher"
-    aria-label="Language Switcher"
+    aria-label={t("lang.switch")}
+    aria-haspopup="true"
+    aria-expanded="false"
   >
-    <Icon 
-      name="globe" 
-      class="size-5 text-blacktext dark:text-white hover:text-mint-500 dark:hover:text-mint-300 transition-colors" 
+    <Icon
+      name="globe"
+      class="size-5 text-blacktext dark:text-white hover:text-mint-500 dark:hover:text-mint-300 transition-colors"
     />
-    <span class="text-sm font-medium text-blacktext dark:text-white uppercase">
-      {lang}
-    </span>
-    <Icon 
-      name="chevron-down" 
-      class="size-4 text-blacktext dark:text-white transition-transform group-hover:rotate-180" 
+    <span class="text-sm font-medium text-blacktext dark:text-white uppercase">{lang}</span>
+    <Icon
+      name="chevron-down"
+      class="size-4 text-blacktext dark:text-white transition-transform group-aria-expanded:rotate-180"
     />
   </button>
-  
-  <div 
-    class="absolute top-full right-0 mt-2 py-2 bg-white dark:bg-zinc-900 rounded-lg shadow-lg border border-neutral-200 dark:border-zinc-700 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 min-w-[120px] z-50"
+
+  <div
+    class="absolute top-full right-0 mt-2 py-2 bg-white dark:bg-zinc-900 rounded-lg shadow-lg border border-neutral-200 dark:border-zinc-700 opacity-0 invisible transition-all duration-300 min-w-[120px] z-50"
     id="language-menu"
   >
-    {Object.entries(languages).map(([code, name]) => (
+    {getLanguageLinks(Astro.url.pathname, existingRoutes).map(({ href, name, active }) => (
       <a
-        href={`/${code}${baseRoute}`}
+        href={href}
         class={`block px-4 py-2 text-sm hover:bg-mint-50 dark:hover:bg-mint-900/20 transition-colors ${
-          lang === code 
-            ? 'text-mint-600 dark:text-mint-300 font-medium' 
-            : 'text-blacktext dark:text-gray-200'
+          active ? "text-mint-600 dark:text-mint-300 font-medium" : "text-blacktext dark:text-gray-200"
         }`}
       >
         {name}
@@ -53,26 +46,62 @@ const baseRoute = '/' + pathParts.join('/');
 
 <script>
   // Enhanced language switcher functionality
-  document.addEventListener('DOMContentLoaded', () => {
-    const switcher = document.getElementById('language-switcher');
-    const menu = document.getElementById('language-menu');
-    
-    if (switcher && menu) {
-      // Close menu when clicking outside
-      document.addEventListener('click', (e) => {
-        if (!switcher.contains(e.target as Node) && !menu.contains(e.target as Node)) {
-          menu.classList.add('opacity-0', 'invisible');
-          menu.classList.remove('opacity-100', 'visible');
+  document.addEventListener("DOMContentLoaded", () => {
+    const switcher = document.getElementById("language-switcher");
+    const menu = document.getElementById("language-menu");
+    const contenedor = switcher?.parentElement;
+
+    if (switcher && menu && contenedor) {
+      const estaAbierto = () => menu.classList.contains("visible");
+      // Puntero encima del selector: el menú lo abrió el hover
+      let sobrePuntero = false;
+
+      const setAbierto = (abierto: boolean) => {
+        if (abierto) {
+          menu.classList.remove("opacity-0", "invisible");
+          menu.classList.add("opacity-100", "visible");
+          switcher.setAttribute("aria-expanded", "true");
+        } else {
+          menu.classList.add("opacity-0", "invisible");
+          menu.classList.remove("opacity-100", "visible");
+          switcher.setAttribute("aria-expanded", "false");
+        }
+      };
+
+      // Apertura solo por hover (el foco no abre el menú)
+      contenedor.addEventListener("mouseenter", () => {
+        sobrePuntero = true;
+        setAbierto(true);
+      });
+      contenedor.addEventListener("mouseleave", () => {
+        sobrePuntero = false;
+        setAbierto(false);
+      });
+      contenedor.addEventListener("focusout", (e) => {
+        if (!sobrePuntero && !contenedor.contains(e.relatedTarget as Node)) {
+          setAbierto(false);
         }
       });
-      
-      // Toggle menu on click
-      switcher.addEventListener('click', (e) => {
+
+      // Close menu when clicking outside
+      document.addEventListener("click", (e) => {
+        if (!switcher.contains(e.target as Node) && !menu.contains(e.target as Node)) {
+          setAbierto(false);
+        }
+      });
+
+      // Toggle menu on click; con el puntero encima el menú ya está abierto y el clic no lo cierra
+      switcher.addEventListener("click", (e) => {
         e.stopPropagation();
-        menu.classList.toggle('opacity-0');
-        menu.classList.toggle('invisible');
-        menu.classList.toggle('opacity-100');
-        menu.classList.toggle('visible');
+        setAbierto(sobrePuntero || !estaAbierto());
+      });
+
+      // Close menu with Escape and return focus to the trigger
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && estaAbierto()) {
+          setAbierto(false);
+          switcher.focus();
+        }
       });
     }
   });
