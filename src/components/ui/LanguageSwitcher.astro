@@ -8,9 +8,9 @@ const t = useTranslations(lang);
 const existingRoutes = getExistingRoutes(Astro.url.pathname);
 ---
 
-<div class="relative group">
+<div class="relative">
   <button
-    class="p-2 rounded-lg hover:bg-white/10 dark:hover:bg-white/10 transition-all duration-300 flex items-center gap-2"
+    class="group p-2 rounded-lg hover:bg-white/10 dark:hover:bg-white/10 transition-all duration-300 flex items-center gap-2"
     id="language-switcher"
     aria-label={t("lang.switch")}
     aria-haspopup="true"
@@ -23,12 +23,12 @@ const existingRoutes = getExistingRoutes(Astro.url.pathname);
     <span class="text-sm font-medium text-blacktext dark:text-white uppercase">{lang}</span>
     <Icon
       name="chevron-down"
-      class="size-4 text-blacktext dark:text-white transition-transform group-hover:rotate-180"
+      class="size-4 text-blacktext dark:text-white transition-transform group-aria-expanded:rotate-180"
     />
   </button>
 
   <div
-    class="absolute top-full right-0 mt-2 py-2 bg-white dark:bg-zinc-900 rounded-lg shadow-lg border border-neutral-200 dark:border-zinc-700 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 min-w-[120px] z-50"
+    class="absolute top-full right-0 mt-2 py-2 bg-white dark:bg-zinc-900 rounded-lg shadow-lg border border-neutral-200 dark:border-zinc-700 opacity-0 invisible transition-all duration-300 min-w-[120px] z-50"
     id="language-menu"
   >
     {getLanguageLinks(Astro.url.pathname, existingRoutes).map(({ href, name, active }) => (
@@ -49,9 +49,14 @@ const existingRoutes = getExistingRoutes(Astro.url.pathname);
   document.addEventListener("DOMContentLoaded", () => {
     const switcher = document.getElementById("language-switcher");
     const menu = document.getElementById("language-menu");
+    const contenedor = switcher?.parentElement;
 
-    if (switcher && menu) {
+    if (switcher && menu && contenedor) {
       const estaAbierto = () => menu.classList.contains("visible");
+      // Puntero encima del selector: el menú lo abrió el hover
+      let sobrePuntero = false;
+      // Foco devuelto por Escape: no debe reabrir el menú
+      let devolviendoFoco = false;
 
       const setAbierto = (abierto: boolean) => {
         if (abierto) {
@@ -65,6 +70,26 @@ const existingRoutes = getExistingRoutes(Astro.url.pathname);
         }
       };
 
+      // Apertura por hover y por foco dentro del contenedor (solo JS)
+      contenedor.addEventListener("mouseenter", () => {
+        sobrePuntero = true;
+        setAbierto(true);
+      });
+      contenedor.addEventListener("mouseleave", () => {
+        sobrePuntero = false;
+        setAbierto(false);
+      });
+      contenedor.addEventListener("focusin", (e) => {
+        if (!devolviendoFoco && !contenedor.contains(e.relatedTarget as Node)) {
+          setAbierto(true);
+        }
+      });
+      contenedor.addEventListener("focusout", (e) => {
+        if (!sobrePuntero && !contenedor.contains(e.relatedTarget as Node)) {
+          setAbierto(false);
+        }
+      });
+
       // Close menu when clicking outside
       document.addEventListener("click", (e) => {
         if (!switcher.contains(e.target as Node) && !menu.contains(e.target as Node)) {
@@ -72,17 +97,19 @@ const existingRoutes = getExistingRoutes(Astro.url.pathname);
         }
       });
 
-      // Toggle menu on click
+      // Toggle menu on click; con el puntero encima el menú ya está abierto y el clic no lo cierra
       switcher.addEventListener("click", (e) => {
         e.stopPropagation();
-        setAbierto(!estaAbierto());
+        setAbierto(sobrePuntero || !estaAbierto());
       });
 
       // Close menu with Escape and return focus to the trigger
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape" && estaAbierto()) {
           setAbierto(false);
+          devolviendoFoco = true;
           switcher.focus();
+          devolviendoFoco = false;
         }
       });
     }
