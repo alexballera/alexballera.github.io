@@ -6,6 +6,7 @@ import  SpeedInsights  from "@vercel/speed-insights/astro"
 import { getLangFromUrl, useTranslations, getRouteFromUrl, getHreflangLinks } from "../i18n/utils";
 import { getExistingRoutes } from "../i18n/routes";
 import defaultImage from '../assets/images/imagedefault.webp';
+import { resolverImagen } from '../utils/images';
 
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
@@ -33,7 +34,8 @@ const SEO = {
 };
 
 
-const twitterimage = `${siteUrl}${ogimage.url}`;
+const ogimageUrl = resolverImagen(ogimage.url);
+const twitterimage = `${siteUrl}${ogimageUrl}`;
 ---
 
 <html
@@ -66,7 +68,7 @@ const twitterimage = `${siteUrl}${ogimage.url}`;
     <!-- Open Graph / Facebook -->
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content={ogimage.url} />
+    <meta property="og:image" content={ogimageUrl} />
     <meta property="og:image:alt" content={ogimage.alt} />
     <meta property="og:url" content={SEO.url} />
     <meta property="og:type" content="website" />

@@ -7,6 +7,7 @@ import Heading from "../ui/Heading.astro";
 import { AstroError } from "astro/errors";
 import { getCollection} from "astro:content";
 import { getLangFromUrl, useTranslatedPath, useTranslations } from '../../i18n/utils';
+import { resolverImagen } from '../../utils/images';
 
 const [staticData] = await getCollection('staticData');
 
@@ -76,7 +77,7 @@ const profileLink = useTranslatedPath(lang)(staticData.data.profileLink);
           <div
             aria-label={staticData.data.profileAlt}
             class="h-full w-full max-sm:rounded-full rounded-2xl max-sm:size-20 bg-center bg-cover"
-            style={`background-image: url(${staticData.data.profileImage})`}
+            style={`background-image: url(${resolverImagen(staticData.data.profileImage)})`}
           >
             <a href={profileLink} class="h-full w-full flex"></a>
           </div>

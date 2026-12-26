@@ -69,7 +69,8 @@ import Icon from "./Icon.astro";
         localStorage.setItem("theme", isDark ? "dark" : "light");
     };
 
+    // En páginas sin este botón (p. ej. el Hero del blog) no hay elemento: se omite el enlace.
     document
         .getElementById("themeToggle")
-        .addEventListener("click", handleToggleClick);
+        ?.addEventListener("click", handleToggleClick);
 </script>

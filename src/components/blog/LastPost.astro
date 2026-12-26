@@ -15,6 +15,7 @@ import Tag from "../ui/Tag.astro";
 import ReadMore from "../ui/ReadMore.astro";
 import Capsule from "../ui/Capsule.astro";
 import DatePub from "./DatePub.astro";
+import { resolverImagen } from "../../utils/images";
 
 // Get the latest post using reduce
 type PostLike = {
@@ -35,7 +36,7 @@ const latestPost = (allPosts as PostLike[]).reduce((latest, current) => {
 
 const tags = [...new Set(latestPost.frontmatter.tags ?? [])];
 const languages = [...new Set(latestPost.frontmatter.languages ?? [])];
-const image = latestPost.frontmatter.image.url;
+const image = resolverImagen(latestPost.frontmatter.image.url);
 const imageAlt = latestPost.frontmatter.image.alt || latestPost.frontmatter.title;
 ---
 

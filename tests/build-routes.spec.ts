@@ -344,6 +344,32 @@ describe('Build real: español en la raíz', () => {
     });
   });
 
+  describe('Imágenes de las páginas de blog', () => {
+    // URLs locales de <img src> y de url(...) en estilos; ignora data: y absolutas externas.
+    const urlsDeImagen = (pagina: string): string[] => {
+      const deImg = [...pagina.matchAll(/<img\s[^>]*?\ssrc=["']([^"']*)["']/g)].map((m) => m[1]);
+      const deUrl = [...pagina.matchAll(/url\(\s*(?:&quot;|["'])?([^"')\s&]+)(?:&quot;|["'])?\s*\)/g)].map((m) => m[1]);
+      return [...deImg, ...deUrl].filter((u) => u !== '' && !/^(data:|https?:|\/\/|#)/i.test(u));
+    };
+
+    const paginas: string[][] = [['blog', 'posts'], ['en', 'blog'], ['blog']];
+
+    for (const partes of paginas) {
+      it(`/${partes.join('/')}/ referencia imágenes con ruta absoluta que existe en el build`, (ctx) => {
+        // /blog/ es opcional: se omite si la ruta no se genera.
+        if (partes.join('/') === 'blog' && !existe(...partes)) return ctx.skip();
+        const urls = urlsDeImagen(html(...partes));
+        expect(urls.length, 'la página no referencia imágenes').toBeGreaterThan(0);
+        const relativas = urls.filter((u) => !u.startsWith('/'));
+        expect(relativas, 'rutas relativas a la página').toEqual([]);
+        const faltan = urls.filter(
+          (u) => u.startsWith('/') && !existsSync(join(outDir, decodeURIComponent(u.split(/[?#]/)[0])))
+        );
+        expect(faltan, 'imágenes que no existen en la salida').toEqual([]);
+      });
+    }
+  });
+
   describe('Ruta antigua', () => {
     it('la salida no tiene carpeta es/', () => {
       expect(existsSync(join(outDir, 'es'))).toBe(false);
