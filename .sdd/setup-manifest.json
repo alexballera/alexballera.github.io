@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "plugin": "0.5.0",
+  "plugin": "0.5.1",
   "files": {
     ".agents/skills/audit-agent-loop/SKILL.md": "sha256:27c504fcb8be82fe660f3aca19ced2012f2b663c5d00196af20fdd0c2203e4cb",
     ".githooks/pre-commit": "sha256:8a28a62f0161889191fe3ed1ccd1543d4a63ab2f437699c9676b9298dfe94b1a",
@@ -22,7 +22,7 @@
     "openspec/schemas/sdd-lite/templates/proposal.md": "sha256:2282379bf525d68e9f07ada2fe1aad17f6c3a1d9583f1b597f8ac935c56cc7af",
     "openspec/schemas/sdd-lite/templates/tasks.md": "sha256:3c6cbe5b685610208451b6ae8c66af2ee51555263f6dfcea9a321f487c801cd4",
     "scripts/agent-loop/audit.mjs": "sha256:61d168a97ebd9dc262f1bdddc4e96c17a3c582f89f15186203d8d46f15a323f7",
-    "scripts/agent-loop/check.mjs": "sha256:4fd3343405af6baf28d993ae75d2f00e1decd7efc6e6a1be07e000affb1e8f70",
+    "scripts/agent-loop/check.mjs": "sha256:f1e4b3975f0606daab11a1c13c3e0f763aba4e329146846232ef798bd67d6870",
     "scripts/agent-loop/config.mjs": "sha256:7b0c587598987b5a5129f6609ebdf271e9ad74c73ea7d6dc17fc19d54f0b6c8d",
     "scripts/agent-loop/exec.mjs": "sha256:eb483f563764cff70b18eb82f923a7e7e95f8522203f4b8bf75cbdb27d371626",
     "scripts/agent-loop/loop.mjs": "sha256:da4e2889914b7d07ed92ed1a05de2ec575df78ccb31590d400e1478687837167",
@@ -31,7 +31,7 @@
     "scripts/agent-loop/PROMPT.md": "sha256:e5fdbbd76d96af3228a90a1e9596ae3706c8b6e2b0ea1eac5175cdfeab38792a",
     "scripts/agent-loop/runlog.mjs": "sha256:78327b1ca565c580d1068dc2f6ca6bebbc538e61df43cd8e8740c754acd5f881",
     "scripts/agent-loop/stop-gate.mjs": "sha256:290b66fd6514b37953edade1ec805fb14b7d0bb756defa5d14ec8e7f62b15b03",
-    "scripts/agent-loop/tdd.mjs": "sha256:adcf362c0646dcf8a7c6f74f61ce84bd5553ca9f7a9335a1f30879c504c7990a",
+    "scripts/agent-loop/tdd.mjs": "sha256:cffc4092cc8f24984ed81f21c44046466c64967113ec69290b53745df1abf8f1",
     "scripts/agent-loop/trace.mjs": "sha256:844080453baedcbcc0653c9d20e643e41d877bbdefb7b391b7c819f14dfdc64d",
     "scripts/commit-guard/commit-scan.mjs": "sha256:413a44d61d3f19d053e94a6724b770db227a26a60762bb385f3e0416c45013c2",
     "scripts/commit-guard/find-gitleaks.mjs": "sha256:e4a90ff32cbc4e7b3a4c72bd9841e918feb41d6d1f483e22fa42f77979ee9f24",
