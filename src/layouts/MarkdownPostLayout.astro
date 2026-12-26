@@ -35,7 +35,7 @@ const getPostImage = () => {
 
 const postImage = getPostImage();
 
-const currentUrl = `${Astro.site}${Astro.url.pathname}`;
+const currentUrl = new URL(Astro.url.pathname, Astro.site).href;
 const tweetText = encodeURIComponent(
   `"${frontmatter.title}" - by ${frontmatter.author} | EFEELE`
 );

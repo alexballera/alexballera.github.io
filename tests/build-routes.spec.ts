@@ -392,6 +392,53 @@ describe('Build real: español en la raíz', () => {
     }
   });
 
+  describe('Enlaces de compartir', () => {
+    // URLs compartidas (parámetros u/url; en WhatsApp, text) de los <a> que apuntan a redes sociales.
+    const urlsCompartidas = (pagina: string): string[] =>
+      enlacesA(pagina)
+        .map((h) => h.replace(/&amp;/g, '&'))
+        .filter((h) => /^https?:\/\/(twitter\.com|www\.facebook\.com|api\.whatsapp\.com)\//.test(h))
+        .flatMap((h) => {
+          const url = new URL(h);
+          const valor =
+            url.searchParams.get('u') ??
+            url.searchParams.get('url') ??
+            (url.hostname === 'api.whatsapp.com' ? url.searchParams.get('text') : null);
+          return valor ? [valor] : [];
+        });
+
+    const canonicalDe = (pagina: string): string => {
+      const href = etiquetasLink(pagina).find((l) => l.rel === 'canonical')?.href;
+      expect(href?.trim(), 'canonical sin href').toBeTruthy();
+      return href ?? '';
+    };
+
+    const paginas: { nombre: string; partes: string[]; opcional: boolean }[] = [
+      { nombre: '/blog/posts/primer-post/', partes: ['blog', 'posts', 'primer-post'], opcional: false },
+      { nombre: '/blog/posts/', partes: ['blog', 'posts'], opcional: false },
+      { nombre: '/en/blog/posts/first-post/', partes: ['en', 'blog', 'posts', 'first-post'], opcional: true },
+      { nombre: '/en/blog/posts/', partes: ['en', 'blog', 'posts'], opcional: true },
+    ];
+
+    for (const { nombre, partes, opcional } of paginas) {
+      it(`${nombre} no tiene doble barra tras el host en los enlaces de compartir`, (ctx) => {
+        if (opcional && !existe(...partes)) return ctx.skip();
+        const compartidas = urlsCompartidas(html(...partes));
+        expect(compartidas.length, 'la página no tiene enlaces de compartir').toBeGreaterThan(0);
+        expect(compartidas.filter((u) => /^https?:\/\/[^/]+\/\//.test(u))).toEqual([]);
+      });
+
+      it(`${nombre} comparte la misma URL que su canonical`, (ctx) => {
+        if (opcional && !existe(...partes)) return ctx.skip();
+        const pagina = html(...partes);
+        const canonical = sinBarraFinal(canonicalDe(pagina));
+        const compartidas = urlsCompartidas(pagina);
+        expect(compartidas.length, 'la página no tiene enlaces de compartir').toBeGreaterThan(0);
+        expect(compartidas.map(sinBarraFinal).filter((u) => u !== canonical)).toEqual([]);
+      });
+    }
+  });
+
   describe('Ruta antigua', () => {
     it('la salida no tiene carpeta es/', () => {
       expect(existsSync(join(outDir, 'es'))).toBe(false);
