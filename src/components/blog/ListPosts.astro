@@ -1,10 +1,11 @@
 ---
 import BlogPost from "./BlogPost.astro";
 import Heading from "../ui/Heading.astro";
-import { getLangFromUrl, useTranslations } from '../../i18n/utils';
+import { getLangFromUrl, isUrlInLang, useTranslatedPath, useTranslations } from "../../i18n/utils";
 
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
+const translatePath = useTranslatedPath(lang);
 
 // Prop to determine whether to exclude the latest post or a specific post
 export interface Props {
@@ -16,9 +17,9 @@ export interface Props {
 const { excludeLatest = false, currentPostUrl = "", all = false } = Astro.props;
 
 // Carga unificada de posts usando import.meta.glob (evita deprecación Astro.glob)
-const postModules = import.meta.glob('../../pages/**/blog/posts/*.md', { eager: true });
+const postModules = import.meta.glob("../../pages/**/blog/posts/*.md", { eager: true });
 let allPosts = Object.values(postModules) as any[];
-allPosts = allPosts.filter((m: any) => m && m.url && m.url.startsWith(`/${lang}/`));
+allPosts = allPosts.filter((m: any) => m && m.url && isUrlInLang(m.url, lang));
 
 // Sort by date in descending order (newest first)
 allPosts.sort((a, b) => {
@@ -50,41 +51,33 @@ if (!all) {
 }
 ---
 
-<section
-  class="py-8 max-lg:px-4 max-md:px-8 max-sm:px-0 max-md:py-4 max-w-4xl mx-auto"
->
-  {
-    all && (
-      <div class="flex gap-4 pb-6 items-center text-center justify-center">
-        <Heading text={t('blog.all')} textGradient={t('blog.posts')} level={2} />
-      </div>
-    )
-  }
+<section class="py-8 max-lg:px-4 max-md:px-8 max-sm:px-0 max-md:py-4 max-w-4xl mx-auto">
+  {all && (
+    <div class="flex gap-4 pb-6 items-center text-center justify-center">
+      <Heading text={t("blog.all")} textGradient={t("blog.posts")} level={2} />
+    </div>
+  )}
 
   <div class="flex flex-col gap-8 w-full mx-auto">
-    {
-      postsToShow.map((post) => (
-        <BlogPost
-          url={post.url}
-          title={post.frontmatter.title}
-          date={post.frontmatter.pubDate}
-          tags={post.frontmatter.tags}
-          languages={post.frontmatter.languages}
-          image={post.frontmatter.image}
-        />
-      ))
-    }
+    {postsToShow.map((post) => (
+      <BlogPost
+        url={post.url}
+        title={post.frontmatter.title}
+        date={post.frontmatter.pubDate}
+        tags={post.frontmatter.tags}
+        languages={post.frontmatter.languages}
+        image={post.frontmatter.image}
+      />
+    ))}
   </div>
-  {
-    !all && (
-      <div id="morePosts" class="w-full flex justify-center text-center my-12">
-        <a
-          href={`/${lang}/blog/posts/`}
-          class="font-bold cursor-pointer text-mint-400 dark:text-mint-100 hover:text-mint-500 dark:hover:text-mint-300 transition-all"
-        >
-          {t('blog.allPosts')}
-        </a>
-      </div>
-    )
-  }
+  {!all && (
+    <div id="morePosts" class="w-full flex justify-center text-center my-12">
+      <a
+        href={translatePath("/blog/posts/")}
+        class="font-bold cursor-pointer text-mint-400 dark:text-mint-100 hover:text-mint-500 dark:hover:text-mint-300 transition-all"
+      >
+        {t("blog.allPosts")}
+      </a>
+    </div>
+  )}
 </section>
