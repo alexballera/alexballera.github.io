@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, dirname, join, relative, sep } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const root = join(__dirname, '..');
@@ -287,6 +287,53 @@ describe('Build real: español en la raíz', () => {
       const rss = readFileSync(ruta, 'utf8');
       expect(rss).toContain('<item>');
       expect(rss).not.toMatch(/\/es\//);
+    });
+  });
+
+  describe('Canonical y ruta generada', () => {
+    // Detecta si el sistema de archivos distingue mayúsculas: dos archivos que solo difieren
+    // por capitalización son dos entradas distintas únicamente si lo distingue.
+    const fsDistingueMayusculas = (): boolean => {
+      const tmp = mkdtempSync(join(tmpdir(), 'case-fs-'));
+      try {
+        writeFileSync(join(tmp, 'a.txt'), '1');
+        writeFileSync(join(tmp, 'A.txt'), '2');
+        return readdirSync(tmp).length === 2;
+      } finally {
+        rmSync(tmp, { recursive: true, force: true });
+      }
+    };
+
+    // Pares { ruta esperada según el archivo, pathname del canonical } de cada index.html.
+    const pares = (): { archivo: string; esperada: string; canonical: string }[] =>
+      htmlsDe(outDir)
+        .filter((ruta) => basename(ruta) === 'index.html')
+        .map((ruta) => {
+          const carpeta = relative(outDir, dirname(ruta)).split(sep).filter(Boolean).join('/');
+          const href = etiquetasLink(readFileSync(ruta, 'utf8')).find((l) => l.rel === 'canonical')?.href;
+          if (href === undefined || href.trim() === '') {
+            return { archivo: carpeta || '/', esperada: '', canonical: '(canonical ausente)' };
+          }
+          return {
+            archivo: carpeta || '/',
+            esperada: sinBarraFinal(`/${carpeta}`),
+            canonical: sinBarraFinal(decodeURIComponent(new URL(href, 'http://x').pathname)),
+          };
+        });
+
+    it('el canonical de toda página generada coincide con su ruta (sin distinguir mayúsculas)', () => {
+      const todos = pares();
+      expect(todos.length).toBeGreaterThan(0);
+      // Windows fusiona carpetas que difieren solo por mayúsculas (tags CSS/css), por eso es insensible.
+      const distintos = todos.filter((p) => p.canonical.toLowerCase() !== p.esperada.toLowerCase());
+      expect(distintos).toEqual([]);
+    });
+
+    it('el canonical coincide con la ruta respetando mayúsculas (solo si el sistema de archivos las distingue)', (ctx) => {
+      // En sistemas que no distinguen mayúsculas la capitalización de la carpeta es ambigua: se omite.
+      if (!fsDistingueMayusculas()) return ctx.skip();
+      const distintos = pares().filter((p) => p.canonical !== p.esperada);
+      expect(distintos).toEqual([]);
     });
   });
 
