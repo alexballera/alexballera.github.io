@@ -6,7 +6,7 @@ import Icon from "../ui/Icon.astro";
 import Heading from "../ui/Heading.astro";
 import { AstroError } from "astro/errors";
 import { getCollection} from "astro:content";
-import { getLangFromUrl, useTranslations } from '../../i18n/utils';
+import { getLangFromUrl, useTranslatedPath, useTranslations } from '../../i18n/utils';
 
 const [staticData] = await getCollection('staticData');
 
@@ -16,6 +16,7 @@ if (!staticData) {
 
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
+const profileLink = useTranslatedPath(lang)(staticData.data.profileLink);
 ---
 
 <section class="py-8 px-8  max-sm:px-4 max-sm:py-2">
@@ -77,7 +78,7 @@ const t = useTranslations(lang);
             class="h-full w-full max-sm:rounded-full rounded-2xl max-sm:size-20 bg-center bg-cover"
             style={`background-image: url(${staticData.data.profileImage})`}
           >
-            <a href={staticData.data.profileLink} class="h-full w-full flex"></a>
+            <a href={profileLink} class="h-full w-full flex"></a>
           </div>
         </div>
         <div class="p-4 w-7/12 flex flex-col justify-center gap-4 max-sm:w-fit max-md:gap-2">
@@ -93,7 +94,7 @@ const t = useTranslations(lang);
           level={3}
         />
           <Button
-            link={staticData.data.profileLink}
+            link={profileLink}
             text={t('hero.about')}
             iconName="person"
             class="drop-shadow-xl"

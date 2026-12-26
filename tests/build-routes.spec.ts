@@ -22,6 +22,17 @@ const htmlsDe = (carpeta: string): string[] => {
   });
 };
 
+const sinBarraFinal = (ruta: string) => (ruta.length > 1 ? ruta.replace(/\/$/, '') : ruta);
+
+// hrefs de los <a> del fragmento (sin hash vacío ni consultas).
+const enlacesA = (fragmento: string): string[] =>
+  [...fragmento.matchAll(/<a\s[^>]*?href=["']([^"']*)["']/g)].map((m) => m[1]);
+
+const etiquetasLink = (pagina: string): Record<string, string>[] =>
+  [...pagina.matchAll(/<link\s[^>]*>/g)].map((m) =>
+    Object.fromEntries([...m[0].matchAll(/([a-zA-Z-]+)="([^"]*)"/g)].map((a) => [a[1], a[2]]))
+  );
+
 beforeAll(() => {
   // Carpeta temporal distinta de dist para no pisar la salida de la persona.
   outDir = mkdtempSync(join(tmpdir(), 'build-routes-'));
@@ -60,18 +71,30 @@ describe('Build real: español en la raíz', () => {
   });
 
   describe('Páginas en español', () => {
-    const rutas = [
-      ['about-me'],
-      ['blog', 'posts'],
-      ['portfolio', 'abes'],
-      ['portfolio', 'arawak'],
-      ['portfolio', 'chery'],
-      ['portfolio', 'rmotion'],
+    // Textos de UI en español presentes y sus equivalentes en inglés ausentes (src/i18n/segments).
+    const rutas: { ruta: string[]; es: string[]; en: string[] }[] = [
+      { ruta: ['about-me'], es: ['¿Quién soy?', 'Experiencia'], en: ['Who am I?', 'Experience'] },
+      {
+        ruta: ['blog', 'posts'],
+        es: ['Categorías', 'Tecnologías', 'Todos'],
+        en: ['Categories', 'Technologies'],
+      },
+      ...['abes', 'arawak', 'chery', 'rmotion'].map((p) => ({
+        ruta: ['portfolio', p],
+        es: ['Tabla de Contenidos', 'Contáctame'],
+        en: ['Table of Contents', 'Contact me'],
+      })),
     ];
-    for (const ruta of rutas) {
+    for (const { ruta, es, en } of rutas) {
       it(`/${ruta.join('/')}/ existe con lang="es"`, () => {
         expect(existe(...ruta)).toBe(true);
         expect(html(...ruta)).toMatch(/<html[^>]*\slang="es"/);
+      });
+
+      it(`/${ruta.join('/')}/ muestra la UI en español y no en inglés`, () => {
+        const pagina = html(...ruta);
+        for (const texto of es) expect(pagina, `falta "${texto}"`).toContain(texto);
+        for (const texto of en) expect(pagina, `sobra "${texto}"`).not.toContain(texto);
       });
     }
   });
@@ -83,6 +106,166 @@ describe('Build real: español en la raíz', () => {
         expect(html(...ruta)).toMatch(/<html[^>]*\slang="en"/);
       });
     }
+  });
+
+  describe('Contenido servido', () => {
+    it('/blog/posts/ lista entradas (no está vacío)', () => {
+      const enlaces = enlacesA(html('blog', 'posts')).filter((h) => /^\/blog\/posts\/[^/]+/.test(h));
+      expect(enlaces.length).toBeGreaterThan(0);
+    });
+
+    it('/en/ está en inglés', () => {
+      const pagina = html('en');
+      expect(pagina).toContain('Experience');
+      expect(pagina).toContain('Projects');
+      expect(pagina).not.toContain('Experiencia');
+    });
+
+    it('/en/about-me/ tiene texto en inglés', () => {
+      const pagina = html('en', 'about-me');
+      expect(pagina).toContain('Who am I?');
+      expect(pagina).not.toContain('¿Quién soy?');
+    });
+  });
+
+  describe('Navegación en inglés', () => {
+    const paginasEn: string[][] = [['en'], ['en', 'about-me'], ['en', 'blog']];
+    const post = ['en', 'blog', 'posts', 'first-post'];
+
+    const comprobar = (ruta: string[]) => {
+      // El selector de idioma (#language-menu) enlaza legítimamente al español sin prefijo.
+      const pagina = html(...ruta).replace(/<div[^>]*id="language-menu"[^>]*>[\s\S]*?<\/div>/, '');
+      const internos = enlacesA(pagina).filter(
+        (h) => h.startsWith('/') && !h.startsWith('//') && !/\.[a-z0-9]+$/i.test(h.split('#')[0])
+      );
+      expect(internos.length).toBeGreaterThan(0);
+      expect(internos.filter((h) => h !== '/en' && !h.startsWith('/en/'))).toEqual([]);
+    };
+
+    for (const ruta of paginasEn) {
+      it(`/${ruta.join('/')}/ solo enlaza a /en/...`, () => comprobar(ruta));
+    }
+
+    it('una página de post en inglés solo enlaza a /en/...', () => {
+      expect(existe(...post)).toBe(true);
+      comprobar(post);
+    });
+
+    it('el logo de /en/ apunta a /en/', () => {
+      const logo = /<a[^>]*href="([^"]*)"[^>]*aria-label="Go to home"/.exec(html('en'));
+      expect(logo?.[1]).toMatch(/^\/en\/?$/);
+    });
+
+    it('el enlace de perfil del Hero de /en/blog/ apunta a /en/about-me', () => {
+      const hrefs = enlacesA(html('en', 'blog'));
+      expect(hrefs.some((h) => /^\/en\/about-me\/?$/.test(h))).toBe(true);
+      expect(hrefs.filter((h) => /^\/about-me\/?$/.test(h))).toEqual([]);
+    });
+
+    it('el enlace "volver al blog" del post apunta a /en/blog', () => {
+      const hrefs = enlacesA(html(...['en', 'blog', 'posts', 'first-post']));
+      expect(hrefs.some((h) => /^\/en\/blog\/?$/.test(h))).toBe(true);
+      expect(hrefs.filter((h) => /^\/blog\/?$/.test(h))).toEqual([]);
+    });
+
+    it('el enlace de /en/about-me/ a su propia página apunta a /en/about-me', () => {
+      const pagina = html('en', 'about-me').replace(/<div[^>]*id="language-menu"[^>]*>[\s\S]*?<\/div>/, '');
+      const hrefs = enlacesA(pagina);
+      expect(hrefs.filter((h) => /^\/about-me\/?$/.test(h))).toEqual([]);
+    });
+  });
+
+  describe('Navegación en español', () => {
+    it('el menú de / no contiene /es/ y enlaza a destinos sin prefijo', () => {
+      const nav = /<nav[^>]*aria-label="Main Navigation"[^>]*>([\s\S]*?)<\/nav>/.exec(html());
+      expect(nav).not.toBeNull();
+      const hrefs = enlacesA(nav?.[1] ?? '');
+      expect(hrefs.length).toBeGreaterThan(0);
+      expect(hrefs.filter((h) => /^\/es(\/|$)/.test(h))).toEqual([]);
+      expect(hrefs.filter((h) => /^\/en(\/|$)/.test(h))).toEqual([]);
+    });
+
+    it('ninguna página en español enlaza a /es', () => {
+      const paginas = htmlsDe(outDir);
+      const malas = paginas.filter((ruta) => enlacesA(readFileSync(ruta, 'utf8')).some((h) => /^\/es(\/|$)/.test(h)));
+      expect(malas).toEqual([]);
+    });
+  });
+
+  describe('Selector de idioma', () => {
+    // Asocia cada href con su etiqueta visible (texto del <a>).
+    const selector = (...partes: string[]): Record<string, string> => {
+      const bloque = /id="language-menu"[^>]*>([\s\S]*?)<\/div>/.exec(html(...partes));
+      expect(bloque).not.toBeNull();
+      const pares = [...(bloque?.[1] ?? '').matchAll(/<a\s[^>]*?href=["']([^"']*)["'][^>]*>([\s\S]*?)<\/a>/g)].map(
+        (m) => [
+          m[2]
+            .replace(/<[^>]*>/g, '')
+            .replace(/\s+/g, ' ')
+            .trim(),
+          sinBarraFinal(m[1]),
+        ]
+      );
+      expect(pares.map(([etiqueta]) => etiqueta).sort()).toEqual(['English', 'Español']);
+      return Object.fromEntries(pares);
+    };
+
+    it('en /about-me/ Español enlaza a /about-me y English a /en/about-me', () => {
+      expect(selector('about-me')).toEqual({ Español: '/about-me', English: '/en/about-me' });
+    });
+
+    it('en /en/about-me/ Español enlaza a /about-me y English a /en/about-me', () => {
+      expect(selector('en', 'about-me')).toEqual({ Español: '/about-me', English: '/en/about-me' });
+    });
+
+    it('en / Español enlaza a la raíz, English a /en y ninguno usa /es', () => {
+      const destinos = selector();
+      expect(destinos).toEqual({ Español: '/', English: '/en' });
+      expect(Object.values(destinos).filter((h) => /^\/es(\/|$)/.test(h))).toEqual([]);
+    });
+  });
+
+  describe('Metadatos', () => {
+    // Falla si el href falta o está vacío.
+    const rutaDe = (href: string | undefined): string => {
+      if (href === undefined || href.trim() === '') throw new Error('href ausente o vacío');
+      return sinBarraFinal(new URL(href, 'http://x').pathname);
+    };
+
+    const comprobar = (partes: string[], canonicalEsperado: string) => {
+      const pagina = html(...partes);
+      const alternates = etiquetasLink(pagina).filter((l) => l.rel === 'alternate' && l.hreflang);
+      for (const idioma of ['es', 'en', 'x-default']) {
+        const enlace = alternates.filter((l) => l.hreflang === idioma);
+        expect(enlace, `falta hreflang="${idioma}"`).toHaveLength(1);
+        expect(enlace[0].href?.trim(), `hreflang="${idioma}" sin href`).toBeTruthy();
+      }
+      const porIdioma = Object.fromEntries(alternates.map((l) => [l.hreflang, rutaDe(l.href)]));
+      expect(porIdioma).toMatchObject({ es: '/', en: '/en', 'x-default': '/' });
+      const canonical = etiquetasLink(pagina).filter((l) => l.rel === 'canonical');
+      expect(canonical).toHaveLength(1);
+      expect(canonical[0].href?.trim(), 'canonical sin href').toBeTruthy();
+      expect(rutaDe(canonical[0].href)).toBe(canonicalEsperado);
+    };
+
+    it('/ emite hreflang es/en/x-default y canonical a /', () => comprobar([], '/'));
+    it('/en/ emite hreflang es/en/x-default y canonical a /en', () => comprobar(['en'], '/en'));
+
+    it('sitemap*.xml no contiene /es/', () => {
+      const sitemaps = readdirSync(outDir).filter((f) => /^sitemap.*\.xml$/.test(f));
+      expect(sitemaps.length).toBeGreaterThan(0);
+      for (const archivo of sitemaps) {
+        expect(readFileSync(join(outDir, archivo), 'utf8')).not.toMatch(/\/es\//);
+      }
+    });
+
+    it('rss.xml no contiene /es/ y tiene entradas', () => {
+      const ruta = join(outDir, 'rss.xml');
+      expect(existsSync(ruta)).toBe(true);
+      const rss = readFileSync(ruta, 'utf8');
+      expect(rss).toContain('<item>');
+      expect(rss).not.toMatch(/\/es\//);
+    });
   });
 
   describe('Ruta antigua', () => {
