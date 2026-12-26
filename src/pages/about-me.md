@@ -1,11 +1,11 @@
 ---
 layout: /src/layouts/MarkdownAbout.astro
-title: "Alex Ballera | Desarrollador Frontend Senior · MBA · Estudiante de Licenciatura en Ciencias de Datos"
-description: "Desarrollador Frontend orientado a objetivos con más de 6 años de experiencia. MBA y estudiante de Licenciatura en Ciencias de Datos en UBA. 🚀☕"
-author: "Alex Ballera"
+title: 'Alex Ballera | Desarrollador Frontend Senior · MBA · Estudiante de Licenciatura en Ciencias de Datos'
+description: 'Desarrollador Frontend orientado a objetivos con más de 6 años de experiencia. MBA y estudiante de Licenciatura en Ciencias de Datos en UBA. 🚀☕'
+author: 'Alex Ballera'
 image:
-  url: "alexprofile.webp"
-  alt: "Foto de Alex Ballera - Desarrollador Frontend Senior"
+  url: 'alexprofile.webp'
+  alt: 'Foto de Alex Ballera - Desarrollador Frontend Senior'
 ---
 
 ## 👋 <span class="bg-gradient-to-r from-riptide-400 to-mint-500 dark:to-mint-200 dark:from-riptide-300 text-transparent bg-clip-text">¿Quién soy?</span>
@@ -17,24 +17,28 @@ Cuento con un **<span class="bg-gradient-to-r from-riptide-400 to-mint-500 dark:
 ## 🛠️ <span class="bg-gradient-to-r from-riptide-400 to-mint-500 dark:to-mint-200 dark:from-riptide-300 text-transparent bg-clip-text">Stack Tecnológico</span>
 
 ### <span class="bg-gradient-to-r from-riptide-400 to-mint-500 dark:to-mint-200 dark:from-riptide-300 text-transparent bg-clip-text">Frontend & Frameworks</span>
+
 - **JavaScript (ES6+) & TypeScript**: Principios SOLID, programación funcional y optimización de performance
 - **Next.js & React**: Server-Side Rendering (SSR), Static-Site Generation (SSG), React Hooks, Context API, Redux Toolkit
 - **Angular & Angular Material**: Componentes, Servicios, Arquitectura Microfrontend (single-spa), RxJS, Observables
 - **HTML5 & CSS3**: BEM, SASS, Responsive Design, Flexbox, Grid, diseño mobile-first
 
 ### <span class="bg-gradient-to-r from-riptide-400 to-mint-500 dark:to-mint-200 dark:from-riptide-300 text-transparent bg-clip-text">Gestión de Estado y Datos</span>
+
 - **Redux Toolkit (RTK)**: Slices, createAsyncThunk, Middleware
 - **React Query / TanStack Query**: Manejo optimizado de datos del servidor
 - **RxJS**: Programación reactiva con Observables
 - **Context API**: Gestión de estado local en React
 
 ### <span class="bg-gradient-to-r from-riptide-400 to-mint-500 dark:to-mint-200 dark:from-riptide-300 text-transparent bg-clip-text">Herramientas y DevOps</span>
+
 - **Git & GitHub**: Control de versiones, metodologías de branching (Git Flow, GitHub Flow)
 - **Docker**: Containerización de aplicaciones
 - **CI/CD**: GitHub Actions, integración y despliegue continuo
 - **Testing**: Jest, React Testing Library, Cypress para pruebas E2E
 
 ### <span class="bg-gradient-to-r from-riptide-400 to-mint-500 dark:to-mint-200 dark:from-riptide-300 text-transparent bg-clip-text">Aptitudes de Negocio y Estrategia</span>
+
 - **Liderazgo** · **Planificación estratégica** · **Gestión empresarial** · **Finanzas Corporativas**
 - **Lanzamiento de Startups** · **Project Finance** · **Forecasting**
 - **Business Development** · **Gerencia** · **Estrategia de Producto**
@@ -50,6 +54,7 @@ He trabajado desarrollando soluciones web escalables en diversos sectores críti
 - **🏥 Salud**: Aplicaciones para gestión hospitalaria, telemedicina y sistemas críticos
 
 ### <span class="bg-gradient-to-r from-riptide-400 to-mint-500 dark:to-mint-200 dark:from-riptide-300 text-transparent bg-clip-text">Liderazgo y Metodologías</span>
+
 - **Scrum Master certificado**: Facilitación de equipos multidisciplinarios
 - **Trabajo remoto**: Experiencia liderando equipos distribuidos globalmente
 - **Mentoring**: Formación y desarrollo de desarrolladores junior y mid-level
@@ -64,12 +69,14 @@ He trabajado desarrollando soluciones web escalables en diversos sectores críti
 ## 🚀 <span class="bg-gradient-to-r from-riptide-400 to-mint-500 dark:to-mint-200 dark:from-riptide-300 text-transparent bg-clip-text">Proyectos e Innovación</span>
 
 ### <span class="bg-gradient-to-r from-riptide-400 to-mint-500 dark:to-mint-200 dark:from-riptide-300 text-transparent bg-clip-text">Arquitectura y Performance</span>
+
 - Diseño e implementación de **Design Systems** escalables y reutilizables
 - Implementación de **arquitecturas microfrontend** con single-spa
 - Optimización de **Core Web Vitals** y métricas de Lighthouse
 - Integración eficiente con **APIs REST** y **GraphQL**
 
 ### <span class="bg-gradient-to-r from-riptide-400 to-mint-500 dark:to-mint-200 dark:from-riptide-300 text-transparent bg-clip-text">AI y Automatización</span>
+
 - Implementación de herramientas de **IA** para aumentar la productividad del equipo
 - Automatización de tareas repetitivas con **scripts personalizados**
 - Experimentación constante con **nuevas tecnologías** y frameworks emergentes
@@ -88,11 +95,13 @@ Mi enfoque profesional se basa en principios fundamentales que guían cada proye
 ## 📊 <span class="bg-gradient-to-r from-riptide-400 to-mint-500 dark:to-mint-200 dark:from-riptide-300 text-transparent bg-clip-text">Metodologías y Herramientas</span>
 
 ### <span class="bg-gradient-to-r from-riptide-400 to-mint-500 dark:to-mint-200 dark:from-riptide-300 text-transparent bg-clip-text">Desarrollo Ágil</span>
+
 - **Scrum**: Planning, Daily Standups, Retrospectives, Sprint Reviews
 - **Kanban**: Flujo continuo y optimización de procesos
 - **DevOps**: Integración continua y entrega continua (CI/CD)
 
 ### <span class="bg-gradient-to-r from-riptide-400 to-mint-500 dark:to-mint-200 dark:from-riptide-300 text-transparent bg-clip-text">Testing y Calidad</span>
+
 - **Unit Testing**: Jest, React Testing Library
 - **E2E Testing**: Cypress, Playwright
 - **Performance Testing**: Lighthouse, WebPageTest
@@ -117,6 +126,6 @@ Me apasiona compartir conocimiento y colaborar en proyectos que generen **impact
 
 ---
 
-> *"El mejor código es el que resuelve problemas reales de personas reales"* - Alex Ballera
+> _"El mejor código es el que resuelve problemas reales de personas reales"_ - Alex Ballera
 
 ¿Tienes un proyecto en mente? ¡Hablemos y creemos algo increíble juntos! 🚀

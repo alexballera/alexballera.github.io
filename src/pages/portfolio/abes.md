@@ -1,13 +1,13 @@
 ---
-layout:  /src/layouts/ProjectLayout.astro
+layout: /src/layouts/ProjectLayout.astro
 title: 'ABES'
 pubDate: 2004-01-01
 description: 'Puesta en marcha de la Unidad Estratégica de Negocios Administradora de Beneficios Sociales (ABES) para maximizar el beneficio a los accionistas y fortalecer el Fondo de Pensiones de las Fuerzas Armadas de Venezuela.'
-languages: ["Marketing", "Estrategia", "Finanzas", "Gerencia", "Emprendimiento"]
+languages: ['Marketing', 'Estrategia', 'Finanzas', 'Gerencia', 'Emprendimiento']
 image:
-  url: "abes.webp"
-  alt: "Tarjetas electrónicas y billetes representando el sistema pionero de beneficios sociales ABES implementado en 2004, adelantándose 20 años a soluciones modernas de pagos digitales."
---- 
+  url: 'abes.webp'
+  alt: 'Tarjetas electrónicas y billetes representando el sistema pionero de beneficios sociales ABES implementado en 2004, adelantándose 20 años a soluciones modernas de pagos digitales.'
+---
 
 **ABES (Administradora de Beneficios Sociales)** fue un proyecto estratégico pionero ejecutado en enero de 2004 que consistió en la puesta en marcha de una Unidad Estratégica de Negocios diseñada para maximizar el beneficio a los accionistas y fortalecer el Fondo de Pensiones de las Fuerzas Armadas de Venezuela.
 
@@ -18,6 +18,7 @@ Este proyecto fue revolucionario para su época, implementando un sistema de tar
 El proyecto consistió en otorgar los beneficios sociales no salariales a los trabajadores mediante una tarjeta electrónica, bajo el concepto de bolsillo o monedero electrónico. Este sistema pionero implementó funcionalidades que décadas después se convertirían en estándar de la industria:
 
 **Funcionalidades Implementadas:**
+
 - Desarrollo e implementación del sistema de tarjeta electrónica prepagada
 - Establecimiento de la infraestructura tecnológica de pagos
 - Diseño del modelo de negocio para beneficios sociales diferenciados
@@ -28,6 +29,7 @@ El proyecto consistió en otorgar los beneficios sociales no salariales a los tr
 - Lanzamiento y operación del servicio a gran escala
 
 **Categorías de Beneficios Gestionadas:**
+
 - Beneficios de alimentación y comidas
 - Gastos de salud y medicina
 - Entretenimiento y recreación
@@ -83,16 +85,19 @@ El proyecto consistió en otorgar los beneficios sociales no salariales a los tr
 La implementación de ABES tuvo un impacto significativo en múltiples niveles:
 
 **Impacto Regulatorio:**
+
 - La implementación originó cambios en las leyes nacionales
 - Se establecieron por primera vez los conceptos legales de firma electrónica
 - Se introdujo el marco jurídico para el dinero electrónico en Venezuela
 
 **Impacto Organizacional:**
+
 - Fortalecimiento del Fondo de Pensiones de las Fuerzas Armadas
 - Maximización del beneficio para los accionistas
 - Modernización de los sistemas de beneficios sociales
 
 **Impacto Tecnológico:**
+
 - Pionero en la implementación de sistemas de pago electrónico en Venezuela
 - Establecimiento de infraestructura para monederos electrónicos
 - Desarrollo de capacidades tecnológicas internas
@@ -112,6 +117,7 @@ La implementación de ABES tuvo un impacto significativo en múltiples niveles:
 El proyecto ABES implementó en 2004 conceptos que décadas después se convertirían en estándar de la industria fintech:
 
 **Funcionalidades que ABES implementó antes que el mercado:**
+
 - **Tarjetas Prepagadas para Beneficios**: Sistema similar al actual Visa Beneficios de Empleados
 - **Monedero Electrónico**: Concepto que precedió a las billeteras digitales modernas
 - **Segmentación de Beneficios**: Diferenciación por categorías (alimentación, salud, combustible)

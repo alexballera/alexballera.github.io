@@ -2,16 +2,13 @@
 layout: /src/layouts/MarkdownPostLayout.astro
 title: The Complete Markdown Guide
 author: Fernando López
-description: "A comprehensive guide to Markdown syntax, covering everything from basic formatting to advanced features. Learn how to create headers, lists, emphasis, and more with this essential markup language for content creation."
+description: 'A comprehensive guide to Markdown syntax, covering everything from basic formatting to advanced features. Learn how to create headers, lists, emphasis, and more with this essential markup language for content creation.'
 image:
-  url: "markdown.webp"
-  alt: "Example of animated borders with Tailwind CSS in a dark design, featuring a vibrant color gradient background."
+  url: 'markdown.webp'
+  alt: 'Example of animated borders with Tailwind CSS in a dark design, featuring a vibrant color gradient background.'
 pubDate: 2025-04-05
-tags:
-  [
-    "documentation", "tutorial", "web-development", "content-creation", "writing"
-  ]
-languages: ["markdown", "html", "css"]
+tags: ['documentation', 'tutorial', 'web-development', 'content-creation', 'writing']
+languages: ['markdown', 'html', 'css']
 ---
 
 Markdown is a lightweight markup language that you can use to add formatting elements to plaintext text documents. Created by John Gruber in 2004, Markdown is now one of the world's most popular markup languages.
@@ -20,6 +17,7 @@ Markdown is a lightweight markup language that you can use to add formatting ele
 
 ### Headers
 
+<!-- prettier-ignore -->
 ```markdown
 # H1
 ## H2
@@ -31,6 +29,7 @@ Markdown is a lightweight markup language that you can use to add formatting ele
 
 ### Emphasis
 
+<!-- prettier-ignore -->
 ```markdown
 *Italic text* or _Italic text_
 **Bold text** or __Bold text__
@@ -41,6 +40,7 @@ Markdown is a lightweight markup language that you can use to add formatting ele
 ### Lists
 
 #### Unordered Lists
+
 ```markdown
 - First item
 - Second item
@@ -50,6 +50,7 @@ Markdown is a lightweight markup language that you can use to add formatting ele
 ```
 
 #### Ordered Lists
+
 ```markdown
 1. First item
 2. Second item
@@ -68,11 +69,14 @@ Markdown is a lightweight markup language that you can use to add formatting ele
 ### Code
 
 #### Inline Code
+
 ```markdown
 Use `code` in your text
 ```
 
 #### Code Blocks
+
+<!-- prettier-ignore -->
 ````markdown
 ```javascript
 const hello = "world";
@@ -84,12 +88,13 @@ console.log(hello);
 
 ```markdown
 > This is a blockquote
-> 
+>
 > It can span multiple lines
 ```
 
 ### Horizontal Rules
 
+<!-- prettier-ignore -->
 ```markdown
 ---
 ***
@@ -101,10 +106,10 @@ ___
 ### Tables
 
 ```markdown
-| Syntax | Description |
-| ----------- | ----------- |
-| Header | Title |
-| Paragraph | Text |
+| Syntax    | Description |
+| --------- | ----------- |
+| Header    | Title       |
+| Paragraph | Text        |
 ```
 
 ### Task Lists
@@ -161,4 +166,4 @@ Here's a sentence with a footnote. [^1]
 
 Markdown is a powerful tool for creating well-formatted documents quickly and efficiently. Whether you're writing documentation, taking notes, or creating content for the web, Markdown provides a simple yet effective way to structure your text.
 
-Remember: The best way to learn Markdown is to practice! Try creating your own documents and experiment with different syntax elements. 
+Remember: The best way to learn Markdown is to practice! Try creating your own documents and experiment with different syntax elements.

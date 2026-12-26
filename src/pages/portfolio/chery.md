@@ -1,13 +1,13 @@
 ---
-layout:  /src/layouts/ProjectLayout.astro
+layout: /src/layouts/ProjectLayout.astro
 title: 'INASA'
 pubDate: 2012-02-01
 description: 'Puesta en marcha de empresa concesionaria de Chery en Venezuela, dedicada a la comercialización y servicio post venta de vehículos.'
-languages: ["Marketing", "Estrategia", "Finanzas", "Gerencia", "Emprendimiento"]
+languages: ['Marketing', 'Estrategia', 'Finanzas', 'Gerencia', 'Emprendimiento']
 image:
-  url: "chery.webp"
-  alt: "Vehículo Chery de color naranja."
---- 
+  url: 'chery.webp'
+  alt: 'Vehículo Chery de color naranja.'
+---
 
 **Industria Automotores y Servicios de Aragua, S.A.** fue un proyecto ejecutado en febrero de 2012 que consistió en la elaboración del plan de negocios y puesta en marcha de una empresa concesionaria automotriz de la marca Chery en Venezuela.
 
@@ -53,7 +53,7 @@ El proyecto abarcó desde la fase de concepción hasta la implementación y oper
 - Business Planning
 - Management
 - Corporate Finance
-- Business Development 
+- Business Development
 - Puesta en marcha de empresas (Startup Launch)
 - Plan de negocio
 - Investment Analysis
